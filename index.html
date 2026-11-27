@@ -4,8 +4,44 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Dashboard Ocupação DOOH | MUDE</title>
+<link rel="preconnect" href="https://script.google.com">
+<link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;900&display=swap">
+<script>
+// ── Sincronização ANTECIPADA ──────────────────────────────────────────────
+// A busca dos dados começa aqui, ANTES de o resto da página carregar e mesmo
+// enquanto a tela de código está aberta. Assim, quando a tela monta, a resposta
+// já está pronta (ou quase). Só roda em navegador que já entrou antes
+// (ou sessão já autenticada): quem nunca entrou aqui não dispara nenhuma busca.
+window.SYNC_CFG = {
+  url: 'https://script.google.com/macros/s/AKfycbyd5TUjYxF1Mu9u1F1q3abuMs09z0oAObw3xEcKTSDr0st6AOh6fe-yz1NhdVe_JObE1A/exec',
+  key: 'KkFbum832lMv8ZWF7nL8oBY58exz_5j8_Vzdd9uTFPY'
+};
+window.fetchSheetsData = function(fresh){
+  var ctl = ('AbortController' in window) ? new AbortController() : null;
+  var timer = ctl ? setTimeout(function(){ ctl.abort(); }, 25000) : null;
+  var u = window.SYNC_CFG.url + '?key=' + encodeURIComponent(window.SYNC_CFG.key) + (fresh ? '&fresh=1' : '');
+  return fetch(u, ctl ? { signal: ctl.signal } : undefined)
+    .then(function(r){ if(timer) clearTimeout(timer); if(!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(function(d){ if(d && d.error) throw new Error(d.error); return d; },
+          function(e){ if(timer) clearTimeout(timer); throw e; });
+};
+(function(){
+  try{
+    var authed = sessionStorage.getItem('mude_dooh_auth') === 'ok';
+    if(authed) localStorage.setItem('mude_dooh_seen', '1');
+    var known = localStorage.getItem('mude_dooh_seen') === '1';
+    if(!(authed || known)) return;
+    var early = { t0: Date.now(), done: false };
+    early.p = window.fetchSheetsData(false).then(function(d){ early.done = true; return d; });
+    early.p.catch(function(){});             // o tratamento de erro real fica em loadFromSheets
+    window.__earlySync = early;
+  }catch(e){}
+})();
+</script>
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;900&display=swap');
 :root {
   --red:#ed1847; --red-glow:rgba(237,24,71,0.15);
   --white:#ffffff; --bg:#0d0d0d; --surface:#161616; --surface2:#1e1e1e;
@@ -3713,6 +3749,17 @@ function applySheetsPayload(d, opts){
     return;
   }
 
+  // Mesmos dados da última aplicação (o servidor devolveu o cache pré-calculado de novo):
+  // não refaz a tela inteira à toa, só atualiza o horário da sincronização.
+  if(!fromCache && d.geradoEm && d.geradoEm === window.__lastGeradoEm){
+    try{
+      localStorage.setItem('mude_last_sync', JSON.stringify({ time: new Date().toISOString(), changes: [], geradoEm: d.geradoEm }));
+    }catch(e){}
+    updateSyncIndicator();
+    return;
+  }
+  window.__lastGeradoEm = d.geradoEm || null;
+
   if(!fromCache){
     console.log('[Sheets] Dados recebidos:', {
       occ: d.occ,
@@ -3776,7 +3823,7 @@ function applySheetsPayload(d, opts){
     Object.entries(ACTIVE_CAMPAIGNS).forEach(([city,camps])=>{ window._prevCampCounts[city] = camps.length; });
 
     const now = new Date();
-    localStorage.setItem('mude_last_sync', JSON.stringify({ time: now.toISOString(), changes }));
+    localStorage.setItem('mude_last_sync', JSON.stringify({ time: now.toISOString(), changes, geradoEm: d.geradoEm || null }));
     updateSyncIndicator();
     console.log('✓ Dashboard atualizado:', now.toLocaleTimeString(), changes.length ? `| Mudanças: ${changes.join(', ')}` : '');
 
@@ -3802,7 +3849,14 @@ function applyCachedSheetsData(){
   try{
     const raw = localStorage.getItem(SHEETS_CACHE_KEY);
     if(!raw) return false;
+    // Cache de OUTRO dia tem a ocupação de outro dia: não mostrar como se fosse de hoje
+    const saved = JSON.parse(localStorage.getItem('mude_last_sync') || 'null');
+    if(!saved || new Date(saved.time).toDateString() !== new Date().toDateString()){
+      console.log('[Sheets] Cache de outro dia ignorado');
+      return false;
+    }
     const d = JSON.parse(raw);
+    window.__lastGeradoEm = d.geradoEm || null;
     applySheetsPayload(d, {fromCache:true});
     console.log('[Sheets] Dados do cache local aplicados instantaneamente');
     return true;
@@ -3812,22 +3866,36 @@ function applyCachedSheetsData(){
   }
 }
 
+function setSyncChipLoading(on){
+  const el = document.getElementById('last-sync');
+  if(!el) return;
+  if(on){ el.textContent = '🔄 atualizando…'; }
+  else { updateSyncIndicator(); }
+}
+
 async function loadFromSheets(opts) {
   opts = opts || {};
   const isForced = !!opts.forced;
   if(isForced) setSyncButtonState('loading');
 
-  try {
-    const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyd5TUjYxF1Mu9u1F1q3abuMs09z0oAObw3xEcKTSDr0st6AOh6fe-yz1NhdVe_JObE1A/exec';
-    const APPS_SCRIPT_KEY = 'KkFbum832lMv8ZWF7nL8oBY58exz_5j8_Vzdd9uTFPY';
+  // Sem nenhum dado confiável DE HOJE na tela (1ª visita do dia): tela de carregamento,
+  // em vez de mostrar números velhos que depois "pulam".
+  const early = window.__earlySync;
+  const earlyPronta = !!(early && early.done);
+  if(!isForced && !window.__hasUsableData && !earlyPronta) showLoadingOverlay('Carregando dados atualizados…');
+  setSyncChipLoading(true);
 
-    const r = await fetch(`${APPS_SCRIPT_URL}?key=${encodeURIComponent(APPS_SCRIPT_KEY)}`);
-    if(!r.ok) throw new Error(`HTTP ${r.status}`);
-    const d = await r.json();
-    if(d.error) throw new Error(d.error);
+  try {
+    let d = null;
+    if(early && !isForced && (Date.now() - early.t0) < 60000){
+      window.__earlySync = null;                 // a busca antecipada só vale uma vez
+      try { d = await early.p; } catch(e) { d = null; }
+    }
+    if(!d) d = await window.fetchSheetsData(isForced);   // forçado => &fresh=1 (ignora o cache do servidor)
 
     hideLoadingOverlay();
     applySheetsPayload(d, {fromCache:false});
+    window.__hasUsableData = true;
     if(isForced) setSyncButtonState('success');
 
   } catch(err) {
@@ -3837,11 +3905,13 @@ async function loadFromSheets(opts) {
       setSyncButtonState('error');
     } else {
       const warn = document.createElement('div');
-      warn.style.cssText = 'position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:#1e1e1e;border:1px solid #f59e0b;color:#f59e0b;padding:10px 18px;border-radius:8px;font-size:12px;z-index:500;font-family:Inter,sans-serif';
+      warn.style.cssText = 'position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:#1e1e1e;border:1px solid #f59e0b;color:#f59e0b;padding:10px 18px;border-radius:8px;font-size:12px;z-index:3000;font-family:Inter,sans-serif;max-width:92vw;text-align:center';
       warn.textContent = '⚠️ Não foi possível carregar dados ao vivo — exibindo dados locais';
       document.body.appendChild(warn);
       setTimeout(()=>warn.remove(), 5000);
     }
+  } finally {
+    setSyncChipLoading(false);
   }
 }
 
@@ -4340,14 +4410,15 @@ function updateSyncIndicator(){
   const saved = localStorage.getItem('mude_last_sync');
   if(!saved){ el.textContent = ''; return; }
   try{
-    const {time, changes} = JSON.parse(saved);
+    const {time, changes, geradoEm} = JSON.parse(saved);
     const d = new Date(time);
     const hh = String(d.getHours()).padStart(2,'0');
     const mm = String(d.getMinutes()).padStart(2,'0');
     el.textContent = `🔄 ${hh}:${mm}`;
-    el.title = changes && changes.length
+    const gerado = geradoEm ? `\nDados calculados às ${new Date(geradoEm).toLocaleTimeString('pt-BR')}` : '';
+    el.title = (changes && changes.length
       ? `Última sincronização: ${d.toLocaleString('pt-BR')}\nMudanças: ${changes.join(', ')}`
-      : `Última sincronização: ${d.toLocaleString('pt-BR')}`;
+      : `Última sincronização: ${d.toLocaleString('pt-BR')}`) + gerado;
   }catch(e){}
 }
 
@@ -4424,6 +4495,7 @@ document.addEventListener('keydown', (e)=>{
 // Tenta aplicar o cache da última sincronização ANTES do primeiro render,
 // para a tela já abrir com os dados mais recentes possíveis (sem esperar rede)
 const _usedCache = applyCachedSheetsData();
+window.__hasUsableData = _usedCache;
 
 // Se não havia cache, constrói com os dados embutidos no HTML
 // (applySheetsPayload já reconstrói tudo quando usa o cache)
@@ -4484,6 +4556,7 @@ function doLogin(){
   const val = document.getElementById('login-input').value;
   if(val === 'Mud3664'){
     sessionStorage.setItem('mude_dooh_auth','ok');
+    try{ localStorage.setItem('mude_dooh_seen','1'); }catch(e){}
     const screen = document.getElementById('login-screen');
     screen.style.transition='opacity .4s';
     screen.style.opacity='0';
