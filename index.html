@@ -245,12 +245,6 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-h
   /* Trend KPIs: 2 cols */
   .trend-kpis { grid-template-columns: repeat(2, 1fr); gap: 6px; }
 
-  /* Calendar */
-  .cal-day-num { font-size: 10px; }
-  .cal-camp-pill { font-size: 8px; padding: 1px 4px; }
-  .cal-occ-strip { grid-template-columns: repeat(2, 1fr); gap: 5px; }
-  .cal-occ-pct { font-size: 16px; }
-  .cal-occ-city { font-size: 8px; }
 
   /* Mobile tab bar */
   .m-tab { min-width: 58px; padding: 6px 0; font-size: 8px; }
@@ -267,15 +261,7 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-h
   .sort-btn { min-height: 34px; }
   .m-tab { min-height: 52px; }
 
-  /* Calendar cells taller for touch */
-  .cal-cell { min-height: 64px; }
-  .cal-day-num { font-size: 11px; }
-  .cal-camp-pill { font-size: 8px; padding: 1px 5px; margin-bottom: 1px; }
 
-  /* Cal detail panel full-width */
-  .cal-detail { margin-top: 12px; border-radius: 10px; }
-  .cal-occ-strip { grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 14px; }
-  .cal-occ-card { padding: 10px 12px; gap: 8px; }
 
   /* Canvas charts: taller on mobile for readability */
   canvas { touch-action: none; }
@@ -289,7 +275,7 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-h
   .camp-subtab { padding: 8px 14px; font-size: 12px; flex: 1; text-align: center; }
 
   /* Filters: horizontal scroll */
-  .camps-filter, .circuits-filter, #cal-city-filter {
+  .camps-filter, .circuits-filter, #fc-city-filter-unused {
     flex-wrap: nowrap;
     overflow-x: auto;
     scrollbar-width: none;
@@ -298,10 +284,10 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-h
   }
   .camps-filter::-webkit-scrollbar,
   .circuits-filter::-webkit-scrollbar,
-  #cal-city-filter::-webkit-scrollbar { display: none; }
+  #fc-city-filter-unused::-webkit-scrollbar { display: none; }
   .camps-filter .fbtn,
   .circuits-filter .fbtn,
-  #cal-city-filter .fbtn { flex-shrink: 0; }
+  #fc-city-filter-unused .fbtn { flex-shrink: 0; }
 
   /* Sort buttons: horizontal scroll too */
   .camps-sort {
@@ -320,14 +306,7 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-h
   #static-link { display: none; }
   #tv-btn { display: none; }
 
-  /* Calendar navigation */
-  .cal-nav-row { gap: 8px; }
-  .cal-nav-btn { min-width: 36px; min-height: 36px; font-size: 16px; }
-  .cal-month-label { font-size: 14px; }
 
-  /* Occ legend: wrap tightly */
-  .cal-legend { gap: 8px; flex-wrap: wrap; }
-  .cal-leg-item { font-size: 10px; }
 
   /* KPI bar row: smaller text */
   .kpi-row { flex-wrap: wrap; gap: 6px; }
@@ -339,8 +318,6 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-h
   /* City camp header */
   .city-camp-hdr { flex-wrap: wrap; gap: 6px; }
 
-  /* Detail camps */
-  .cal-detail-meta { font-size: 10px; flex-wrap: wrap; gap: 4px; }
 }
 
 /* ── LIGHT MODE ── */
@@ -352,8 +329,8 @@ body.light {
 body.light nav { box-shadow: 0 1px 0 rgba(0,0,0,0.08); }
 body.light .kpi-card,body.light .card,body.light .table-card,
 body.light .trend-city-card,body.light .circ-chart-card,
-body.light .st-card,body.light .sum-mini,body.light .cal-cell,
-body.light .cal-detail,body.light .top-st-card,
+body.light .st-card,body.light .sum-mini,body.light .fc-card,body.light .cal-cell,body.light .cal-detail,
+body.light .fc-kpi,body.light .top-st-card,
 body.light .city-camp-block .camp-table-wrap,
 body.light .active-camp-row { box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
 body.light canvas { background: #f9f9fa !important; }
@@ -643,11 +620,11 @@ body.tv-mode .page { padding:24px 40px; }
 }
 @media print {
   nav,#mobile-nav,footer,.nav-tabs,.controls,.fbtn,.search,
-  .camps-filter,.camps-sort,.cal-controls,#export-btn,
+  .camps-filter,.camps-sort,.fc-controls,.cal-controls,#export-btn,
   #theme-toggle,#global-search-wrap { display:none !important; }
   .page { display:block !important; padding:0 !important; }
   #page-overview { display:block !important; }
-  #page-stations,#page-trend,#page-circuits,#page-campaigns,#page-calendar { display:none !important; }
+  #page-stations,#page-trend,#page-circuits,#page-campaigns,#page-forecast,#page-calendar { display:none !important; }
   body { background:#fff !important; color:#000 !important; }
   .kpi-strip { grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); }
 }
@@ -1073,6 +1050,106 @@ tbody td{padding:10px 16px;font-size:12px;}
   .cal-month-label { font-size:15px; min-width:140px; }
 }
 
+@media (max-width:768px){ #cal-city-filter{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:4px;} #cal-city-filter::-webkit-scrollbar{display:none;} #cal-city-filter .fbtn{flex-shrink:0;} .cal-occ-strip{grid-template-columns:repeat(2,1fr);} }
+/* ── FORECAST PAGE (Previsão semanal) ── */
+.fc-note { font-size:12px; color:var(--muted); line-height:1.65; background:var(--surface); border:1px solid var(--border); border-left:3px solid var(--red); border-radius:8px; padding:12px 14px; margin:-12px 0 18px; }
+.fc-note b { color:var(--text); font-weight:600; }
+.fc-note.warn { border-left-color:#f59e0b; }
+.fc-note p + p { margin-top:6px; }
+.fc-controls { display:flex; gap:12px 28px; flex-wrap:wrap; align-items:center; margin-bottom:18px; }
+.fc-filter { display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
+.fc-filter-label { font-size:10px; text-transform:uppercase; letter-spacing:1px; color:var(--muted); font-weight:600; margin-right:4px; }
+.fc-kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; margin-bottom:18px; }
+.fc-kpi { background:var(--surface); border:1px solid var(--border); border-top:3px solid var(--border); border-radius:10px; padding:16px; }
+.fc-kpi.lvl-over { border-top-color:#ef4444; }
+.fc-kpi.lvl-high { border-top-color:#f59e0b; }
+.fc-kpi.lvl-ok   { border-top-color:#10b981; }
+.fc-kpi-label { font-size:10px; text-transform:uppercase; letter-spacing:1.3px; color:var(--muted); font-weight:600; margin-bottom:8px; }
+.fc-kpi-value { font-size:30px; font-weight:900; line-height:1.1; }
+.fc-kpi-sub { font-size:11px; color:var(--muted); margin-top:6px; line-height:1.45; }
+.fc-kpi-sub b { color:var(--text); font-weight:600; }
+.fc-card, .fc-kpi { min-width:0; max-width:100%; }
+.fc-card { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:20px; margin-bottom:18px; }
+.fc-card-title { font-size:14px; font-weight:700; margin-bottom:3px; }
+.fc-card-sub { font-size:11px; color:var(--muted); margin-bottom:14px; line-height:1.5; }
+.fc-legend { display:flex; gap:6px 16px; flex-wrap:wrap; font-size:11px; color:var(--muted); margin-bottom:12px; }
+.fc-legend i { display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:5px; vertical-align:-1px; }
+.fc-lg-over { background:rgba(239,68,68,.55); } .fc-lg-high { background:rgba(245,158,11,.55); }
+.fc-lg-ok { background:rgba(16,185,129,.5); } .fc-lg-low { background:rgba(100,116,139,.45); }
+.fc-table-wrap { overflow-x:auto; padding-bottom:4px; }
+table.fc-table { border-collapse:separate; border-spacing:4px; width:100%; min-width:760px; }
+.fc-table th { background:transparent !important; border:none !important; font-size:10px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:.6px; text-align:center; padding:4px 2px; white-space:nowrap; }
+.fc-table th small { display:block; font-weight:500; text-transform:none; letter-spacing:0; font-size:10px; opacity:.85; }
+.fc-table th.fc-th-city { text-align:left; }
+.fc-table td.fc-city { font-size:12px; font-weight:600; white-space:nowrap; padding:0 10px 0 2px; position:sticky; left:0; background:var(--surface); z-index:1; }
+.fc-table td.fc-city small { display:block; font-size:10px; color:var(--muted); font-weight:400; }
+.fc-dot { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:7px; vertical-align:0; }
+.fc-cell { text-align:center; border-radius:8px; padding:8px 4px 7px; border:1px solid transparent; min-width:66px; cursor:pointer; transition:border-color .15s, transform .15s; }
+.fc-cell:hover { border-color:var(--muted); }
+.fc-cell.sel { border-color:var(--text); }
+.fc-cell b { display:block; font-size:14px; font-weight:800; line-height:1.2; }
+.fc-cell small { display:block; font-size:9px; opacity:.8; margin-top:1px; min-height:11px; }
+.fc-cell.fc-today { background:var(--surface2); color:var(--text); cursor:default; }
+.fc-cell.fc-today:hover { border-color:transparent; }
+.fc-bar { display:block; height:3px; border-radius:2px; background:rgba(127,127,127,.18); margin-top:5px; overflow:hidden; white-space:nowrap; font-size:0; }
+.fc-bar i { display:inline-block; height:100%; background:currentColor; opacity:.9; }
+.fc-bar i.p { opacity:.45; background-image:repeating-linear-gradient(135deg,transparent 0 3px,rgba(255,255,255,.45) 3px 5px); }
+.fc-cell.lvl-over { background:rgba(239,68,68,.20); color:#ef4444; }
+.fc-cell.lvl-high { background:rgba(245,158,11,.18); color:#f59e0b; }
+.fc-cell.lvl-ok   { background:rgba(16,185,129,.16); color:#10b981; }
+.fc-cell.lvl-low  { background:rgba(100,116,139,.16); color:var(--muted); }
+body.light .fc-cell.lvl-over { color:#dc2626; } body.light .fc-cell.lvl-high { color:#b45309; }
+body.light .fc-cell.lvl-ok { color:#047857; }
+.fc-cell.lvl-none { background:transparent; color:var(--muted); cursor:default; }
+.fc-chart svg { width:100%; height:auto; display:block; }
+.fc-chart text { fill:var(--muted); font-size:11px; font-family:'Inter',sans-serif; }
+.fc-chart .fc-grid { stroke:var(--border); stroke-width:1; }
+.fc-chart .fc-cap { stroke:#ef4444; stroke-width:1.4; stroke-dasharray:5 4; }
+.fc-chart .fc-cap-lbl { fill:#ef4444; font-weight:600; }
+.fc-chart-legend { display:flex; gap:6px 16px; flex-wrap:wrap; font-size:11px; color:var(--muted); margin-top:10px; }
+.fc-detail-head { display:flex; justify-content:space-between; align-items:flex-start; gap:14px; flex-wrap:wrap; margin-bottom:14px; }
+.fc-detail-title { font-size:15px; font-weight:700; }
+.fc-detail-range { font-size:11px; color:var(--muted); margin-top:3px; }
+.fc-detail-big { font-size:34px; font-weight:900; line-height:1; text-align:right; }
+.fc-detail-big.lvl-over { color:#ef4444; } .fc-detail-big.lvl-high { color:#f59e0b; }
+.fc-detail-big.lvl-ok { color:#10b981; } .fc-detail-big.lvl-low { color:var(--muted); }
+.fc-detail-big small { display:block; font-size:10px; font-weight:500; color:var(--muted); margin-top:5px; }
+.fc-split { display:flex; gap:8px 22px; flex-wrap:wrap; font-size:12px; color:var(--muted); margin-bottom:16px; padding:10px 12px; background:var(--surface2); border-radius:8px; }
+.fc-split b { color:var(--text); }
+.fc-cols { display:grid; grid-template-columns:minmax(0,3fr) minmax(0,2fr); gap:22px; }
+.fc-sec-title { font-size:10px; text-transform:uppercase; letter-spacing:1.3px; color:var(--muted); font-weight:700; margin-bottom:8px; }
+.fc-camp { display:flex; align-items:center; gap:10px; padding:8px 0; border-top:1px solid var(--border); font-size:12px; }
+.fc-camp:first-of-type { border-top:none; }
+.fc-camp-main { flex:1; min-width:0; }
+.fc-camp-name { font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.fc-camp-meta { font-size:10px; color:var(--muted); margin-top:2px; }
+.fc-camp-pp { font-weight:700; white-space:nowrap; font-size:12px; }
+.fc-tag { display:inline-block; font-size:9px; font-weight:700; padding:1px 6px; border-radius:10px; margin-left:6px; vertical-align:1px; letter-spacing:.3px; }
+.fc-tag.on { background:rgba(16,185,129,.16); color:#10b981; }
+.fc-tag.sch { background:rgba(245,158,11,.16); color:#f59e0b; }
+.fc-tag.in { background:rgba(59,130,246,.16); color:#3b82f6; }
+.fc-tag.out { background:rgba(127,127,127,.18); color:var(--muted); }
+.fc-camps-scroll { max-height:420px; overflow-y:auto; padding-right:6px; }
+.fc-st { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:6px 0; border-top:1px solid var(--border); font-size:12px; }
+.fc-st:first-of-type { border-top:none; }
+.fc-st span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.fc-st small { color:var(--muted); font-size:10px; margin-left:6px; }
+.fc-st b { font-weight:700; white-space:nowrap; }
+.fc-circ { margin-top:18px; }
+.fc-empty { font-size:12px; color:var(--muted); padding:14px 0; }
+@media (max-width:860px) {
+  .fc-cols { grid-template-columns:minmax(0,1fr); }
+  .fc-kpi-value { font-size:26px; }
+  .fc-detail-big { font-size:28px; }
+}
+@media (max-width:768px) {
+  .fc-card { padding:14px; }
+  .fc-controls { gap:10px; }
+  #fc-city-filter { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; padding-bottom:4px; }
+  #fc-city-filter::-webkit-scrollbar { display:none; }
+  #fc-city-filter .fbtn { flex-shrink:0; }
+}
+
 /* ── CAMPAIGNS PAGE ── */
 .camps-filter{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap;}
 .camps-sort{display:flex;align-items:center;gap:8px;margin-bottom:24px;flex-wrap:wrap;}
@@ -1134,6 +1211,7 @@ footer{text-align:center;padding:24px;color:var(--muted);font-size:11px;border-t
     <button class="nav-tab"         data-page="circuits" onclick="showPage('circuits',this)">Circuitos</button>
     <button class="nav-tab"         data-page="campaigns" onclick="showPage('campaigns',this)">Campanhas</button>
     <button class="nav-tab"         data-page="clients"   onclick="showPage('clients',this)">Clientes</button>
+    <button class="nav-tab"         data-page="forecast"  onclick="showPage('forecast',this)">Previsão</button>
     <button class="nav-tab"         data-page="calendar"  onclick="showPage('calendar',this)">Calendário</button>
     <button class="nav-tab"         data-page="export"    onclick="showPage('export',this)">Exportar</button>
   </div>
@@ -1177,6 +1255,7 @@ footer{text-align:center;padding:24px;color:var(--muted);font-size:11px;border-t
     <button class="sidebar-link"        data-page="circuits" onclick="showPage('circuits',this)">⭕ Circuitos</button>
     <button class="sidebar-link"        data-page="campaigns" onclick="showPage('campaigns',this)">📣 Campanhas</button>
     <button class="sidebar-link"        data-page="clients"   onclick="showPage('clients',this)">🏢 Clientes</button>
+    <button class="sidebar-link"        data-page="forecast"  onclick="showPage('forecast',this)">🔮 Previsão semanal</button>
     <button class="sidebar-link"        data-page="calendar"  onclick="showPage('calendar',this)">📅 Calendário</button>
     <button class="sidebar-link"        data-page="export"    onclick="showPage('export',this)">⬇️ Exportar</button>
   </nav>
@@ -1368,6 +1447,47 @@ footer{text-align:center;padding:24px;color:var(--muted);font-size:11px;border-t
   </div>
 </div>
 
+<div class="page" id="page-forecast">
+  <div class="page-eyebrow">Previsão de Ocupação</div>
+  <div class="page-headline">Ocupação Prevista por Semana</div>
+
+  <div class="fc-note" id="fc-note"></div>
+
+  <div class="fc-controls">
+    <div class="fc-filter" id="fc-city-filter"></div>
+    <div class="fc-filter" id="fc-weeks-filter">
+      <span class="fc-filter-label">Horizonte</span>
+      <button class="fbtn" data-weeks="8"  onclick="fcSetWeeks(8)">8 semanas</button>
+      <button class="fbtn active" data-weeks="12" onclick="fcSetWeeks(12)">12 semanas</button>
+      <button class="fbtn" data-weeks="26" onclick="fcSetWeeks(26)">26 semanas</button>
+    </div>
+  </div>
+
+  <div class="fc-kpis" id="fc-kpis"></div>
+
+  <div class="fc-card">
+    <div class="fc-card-title">Mapa de ocupação prevista</div>
+    <div class="fc-card-sub">Média da ocupação das estações em cada semana (seg–dom), com tudo o que já está inserido na lista de campanhas. Clique em uma semana para ver o que a compõe.</div>
+    <div class="fc-legend">
+      <span><i class="fc-lg-over"></i>Acima de 100% (sem espaço)</span>
+      <span><i class="fc-lg-high"></i>85% a 100% (atenção)</span>
+      <span><i class="fc-lg-ok"></i>60% a 85% (saudável)</span>
+      <span><i class="fc-lg-low"></i>Abaixo de 60% (folga)</span>
+      <span>Barra: <b>sólida</b> = campanhas no ar · <b>listrada</b> = agendadas</span>
+    </div>
+    <div class="fc-table-wrap" id="fc-heat"></div>
+  </div>
+
+  <div class="fc-card">
+    <div class="fc-card-title">Evolução prevista</div>
+    <div class="fc-card-sub">A linha vermelha tracejada é a capacidade (100%). Linhas acima dela indicam semanas com mais campanha do que espaço.</div>
+    <div class="fc-chart" id="fc-chart"></div>
+    <div class="fc-chart-legend" id="fc-chart-legend"></div>
+  </div>
+
+  <div class="fc-card" id="fc-detail"></div>
+</div>
+
 <!-- ══ PAGE: EXPORT ══ -->
 <div class="page" id="page-export">
   <div class="page-eyebrow">Dados</div>
@@ -1505,8 +1625,8 @@ footer{text-align:center;padding:24px;color:var(--muted);font-size:11px;border-t
     <button class="m-tab" data-page="clients" onclick="showPage('clients',this)">
       <span class="m-icon">🏢</span>Clientes
     </button>
-    <button class="m-tab" data-page="calendar" onclick="showPage('calendar',this)">
-      <span class="m-icon">📅</span>Calendário
+    <button class="m-tab" data-page="forecast" onclick="showPage('forecast',this)">
+      <span class="m-icon">🔮</span>Previsão
     </button>
     <button class="m-tab" data-page="export" onclick="showPage('export',this)">
       <span class="m-icon">⬇️</span>Exportar
@@ -1524,6 +1644,13 @@ const CC = {
   "Rio de Janeiro":"#ed1847","Recife":"#ff6b35",
   "Brasília":"#f59e0b","Florianópolis":"#10b981","Fortaleza":"#3b82f6","João Pessoa":"#a855f7","Goiânia":"#ec4899"
 };
+
+// Previsão semanal — estado compartilhado (declarado cedo p/ o payload poder gravar nele)
+const FC_DEFAULT_INS = 610;     // inserções/dia por estação numa campanha padrão
+const FC_CAP_DEFAULT = 8640;    // capacidade/dia por estação (24h × 60 × 60 ÷ 10s)
+const FC_CAPACITY = {};         // capacidade por praça, vinda da planilha (Brasília = 7200)
+const FC_STATE = { city:'all', weeks:12, sel:null, v1:false, model:null };
+
 
 // Estações com mais de 1 face física (todas as demais têm 1 face)
 const STATION_FACES = {
@@ -3125,8 +3252,13 @@ function buildCalOccStrip(occData, weekLabel, clickedDateStr){
 
   strip.innerHTML = liveEntries().map(([city])=>{
     const color = CC[city];
-    const pct   = (occData[city] != null) ? occData[city] : null;
-    const pctDisplay = pct !== null ? fp(pct) : '—';
+    let pct   = (occData[city] != null) ? occData[city] : null;
+    let est = false;
+    if(pct === null){   // praça sem histórico no Gerencial (ex.: João Pessoa, Goiânia): usa a previsão do painel
+      const f = calStripFallback(city, weekLabel);
+      if(f !== null){ pct = f; est = true; }
+    }
+    const pctDisplay = pct !== null ? fp(pct) + (est ? '<span style="font-size:9px;font-weight:500;color:var(--muted);margin-left:4px">previsto</span>' : '') : '—';
     const barW  = pct !== null ? Math.min(pct*100,100).toFixed(1) : '0';
     return `<div class="cal-occ-card" id="cal-occ-${city.replace(/\s/g,'_')}" onclick="calFilterCityFromCard('${city}')">
       <div class="cal-occ-dot" style="background:${color};flex-shrink:0"></div>
@@ -3141,6 +3273,23 @@ function buildCalOccStrip(occData, weekLabel, clickedDateStr){
   if(calCityFilter !== 'all'){
     document.getElementById('cal-occ-' + calCityFilter.replace(/\s/g,'_'))?.classList.add('active-filter');
   }
+}
+
+// Ocupação média da semana mostrada na faixa, a partir do modelo da Previsão (só de hoje em diante)
+function calStripFallback(city, weekLabel){
+  const c = FC_STATE.model && FC_STATE.model.cities.find(x => x.city === city);
+  const ws = weekLabel ? parseBR(weekLabel) : null;
+  if(!c || !ws || isNaN(ws)) return null;
+  const today = fcToday();
+  let sum = 0, n = 0;
+  for(let i = 0; i < 7; i++){
+    const d = fcAdd(ws, i);
+    if(d < today) continue;
+    let load = 0;
+    c.items.forEach(it => { if(it.ini <= d && d <= it.fim) load += it.nEff * it.ins; });
+    sum += load / (c.nSt * c.cap); n++;
+  }
+  return n ? sum / n : null;
 }
 
 function updateOccStripForDate(date, dateStr){
@@ -3215,6 +3364,11 @@ function getAllCamps(){
   if(typeof CALENDAR_CAMPAIGNS !== 'undefined'){
     Object.entries(CALENDAR_CAMPAIGNS).forEach(([city, camps])=>{
       camps.forEach(c=>{ all.push({...c, city}); });
+    });
+    // Praça sem BD_TX (ou BD_TX vazio): mostra ao menos as campanhas que estão no ar na aba da praça
+    Object.entries(ACTIVE_CAMPAIGNS).forEach(([city, camps])=>{
+      if((CALENDAR_CAMPAIGNS[city] || []).length) return;
+      (camps || []).forEach(c=>{ all.push({...c, city, status:'active'}); });
     });
   } else {
     // Fallback to ACTIVE_CAMPAIGNS if BD_TX data unavailable
@@ -3450,6 +3604,349 @@ function drawCalMiniTrend(canvasId, clickedDateStr){
   });
 }
 
+// ══ FORECAST PAGE — previsão de ocupação por semana ══
+// Modelo:
+//  • Campanhas que JÁ estão no ar (abas das praças) entram EXATAS, estação por estação,
+//    com as inserções/dia reais e as datas de início/fim.
+//  • Campanhas AGENDADAS (aba BD_TX, começam depois de hoje) entram ESTIMADAS:
+//    nº de estações por circuito × 610 inserções/dia, divididas igualmente entre as
+//    estações do circuito (o BD_TX não diz em QUAIS estações cada campanha ficará).
+//  • Ocupação = inserções ÷ capacidade da estação; a da praça = média das estações visíveis.
+
+function fcToday(){ const d = new Date(); d.setHours(0,0,0,0); return d; }
+function fcAdd(d, n){ const x = new Date(d); x.setDate(x.getDate() + n); return x; }
+function fcMonday(d){ const x = new Date(d); x.setHours(0,0,0,0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; }
+function fcParse(s){
+  const p = String(s || '').split('/');
+  if(p.length !== 3) return null;
+  const d = new Date(+p[2], +p[1] - 1, +p[0]);
+  return isNaN(d) ? null : d;
+}
+function fcNorm(n){ return String(n || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]/g, ''); }
+function fcEsc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function fcDM(d){ return String(d.getDate()).padStart(2,'0') + '/' + String(d.getMonth()+1).padStart(2,'0'); }
+function fcPct(p){ return (p * 100).toFixed(1) + '%'; }
+function fcPP(p){ return (p * 100).toFixed(1).replace(/^(\d)/, '+$1') + ' pp'; }
+function fcLevel(p){ return p > 1.0001 ? 'over' : p >= 0.85 ? 'high' : p >= 0.6 ? 'ok' : 'low'; }
+const FC_LEVEL_TXT = { over:'Acima da capacidade', high:'Atenção', ok:'Saudável', low:'Com folga' };
+
+// Campanhas (no ar + agendadas) de uma praça, já "limpas" (datas, duplicatas, o que é exato x estimado)
+function fcItems(city, today){
+  const confirmed = (ACTIVE_CAMPAIGNS[city] || []).map(c => ({
+    nome:c.nome, ini:fcParse(c.inicio), fim:fcParse(c.fim), kind:'confirmed',
+    ins:(c.ins > 0 ? c.ins : FC_DEFAULT_INS), estacoes:c.estacoes, exc:c.exc || {}, tipo:c.tipo
+  })).filter(x => x.ini && x.fim);
+
+  const byName = {};
+  confirmed.forEach(x => { (byName[fcNorm(x.nome)] = byName[fcNorm(x.nome)] || []).push(x); });
+
+  const seen = new Set(), projected = [];
+  (CALENDAR_CAMPAIGNS[city] || []).forEach(c => {
+    const ini = fcParse(c.inicio), fim = fcParse(c.fim);
+    if(!ini || !fim || !c.circ) return;
+    if(ini <= today) return;                       // quem já começou está nas abas das praças (exato)
+    const key = fcNorm(c.nome) + '|' + c.inicio + '|' + c.fim + '|' + JSON.stringify(c.circ);
+    if(seen.has(key)) return;                      // linhas idênticas no BD_TX contam uma vez só
+    seen.add(key);
+    const same = byName[fcNorm(c.nome)] || [];
+    if(same.some(x => x.fim >= ini)) return;       // mesma campanha já no ar (não duplica); renovação futura entra
+    projected.push({ nome:c.nome, ini, fim, kind:'projected', circ:c.circ, ins:FC_DEFAULT_INS });
+  });
+  return confirmed.concat(projected);
+}
+
+// Calcula a previsão semanal de UMA praça
+function fcCompute(city, weeksN){
+  const d = DATA[city];
+  if(!d || !d.stations || !d.stations.length) return null;
+  const sts = d.stations, nSt = sts.length;
+  const cap = FC_CAPACITY[city] || (city === 'Brasília' ? 7200 : FC_CAP_DEFAULT);
+  const today = fcToday();
+  const items = fcItems(city, today);
+
+  const idxByCod = new Map(sts.map((s,i) => [s.cod, i]));
+  const circKey = sts.map(s => fcNorm(s.circuit));
+  const circTot = {};
+  circKey.forEach(k => { circTot[k] = (circTot[k] || 0) + 1; });
+
+  // peso de cada item em cada estação: 1 = a estação está na campanha; fração = estimativa
+  items.forEach(it => {
+    const w = new Float64Array(nSt);
+    if(it.kind === 'confirmed'){
+      (it.estacoes || []).forEach(cod => {
+        const i = idxByCod.get(cod);
+        if(i !== undefined) w[i] = (it.exc && it.exc[cod]) ? it.exc[cod] / it.ins : 1;   // estação com inserções fora do padrão
+      });
+    } else {
+      const frac = {}; let extra = 0;
+      Object.entries(it.circ).forEach(([cn, cnt]) => {
+        const k = fcNorm(cn), tot = circTot[k];
+        if(tot) frac[k] = Math.min(1, cnt / tot); else extra += cnt;   // circuito desconhecido: diluído na praça toda
+      });
+      const cityFrac = Math.min(1, extra / nSt);
+      for(let i = 0; i < nSt; i++) w[i] = Math.min(1, (frac[circKey[i]] || 0) + cityFrac);
+    }
+    it.w = w;
+    it.nEff = w.reduce((a, b) => a + b, 0);
+  });
+
+  const mon0 = fcMonday(today);
+  const weeks = [];
+  for(let i = 0; i < weeksN; i++){
+    const ws = fcAdd(mon0, 7 * i), we = fcAdd(ws, 6), first = i === 0 ? today : ws;
+    const days = [];
+    for(let x = new Date(first); x <= we; x = fcAdd(x, 1)) days.push(x);
+    const nd = days.length;
+
+    let sumC = 0, sumP = 0, peak = -1, peakDay = first;
+    const daysIn = new Array(items.length).fill(0);
+    days.forEach(day => {
+      let lc = 0, lp = 0;
+      items.forEach((it, k) => {
+        if(it.ini <= day && day <= it.fim){
+          daysIn[k]++;
+          if(it.kind === 'confirmed') lc += it.nEff * it.ins; else lp += it.nEff * it.ins;
+        }
+      });
+      sumC += lc; sumP += lp;
+      const p = (lc + lp) / (nSt * cap);
+      if(p > peak){ peak = p; peakDay = day; }
+    });
+
+    const stLoad = new Float64Array(nSt), its = [];
+    items.forEach((it, k) => {
+      const dk = daysIn[k];
+      if(!dk) return;
+      const f = dk / nd;
+      for(let s = 0; s < nSt; s++) if(it.w[s]) stLoad[s] += it.w[s] * it.ins * f;
+      its.push({
+        nome:it.nome, kind:it.kind, ini:it.ini, fim:it.fim, nEff:it.nEff, ins:it.ins,
+        pp: it.nEff * it.ins * f / (nSt * cap),
+        enters: it.ini >= first && it.ini <= we, ends: it.fim >= first && it.fim <= we
+      });
+    });
+    its.sort((a, b) => b.pp - a.pp);
+
+    const stations = sts.map((s, j) => ({ cod:s.cod, name:s.name, circuit:s.circuit, pct:stLoad[j] / cap }));
+    const circ = {};
+    stations.forEach(s => { (circ[s.circuit] = circ[s.circuit] || []).push(s.pct); });
+    const circuits = Object.entries(circ).map(([name, arr]) => ({
+      name, n:arr.length, avg:arr.reduce((a, b) => a + b, 0) / arr.length, max:Math.max(...arr)
+    }));
+
+    weeks.push({
+      i, ws, we, first, nd,
+      pctC: sumC / nd / (nSt * cap), pctP: sumP / nd / (nSt * cap),
+      pct: (sumC + sumP) / nd / (nSt * cap),
+      peak, peakDay, items: its,
+      hasProjected: its.some(x => x.kind === 'projected'),
+      stations, circuits,
+      over: stations.filter(s => s.pct > 1.0001).length
+    });
+  }
+  return { city, color: CC[city] || '#888', cap, nSt, today: d.occ || 0, weeks, items };
+}
+
+function fcVisible(){
+  return FC_STATE.model ? FC_STATE.model.cities.filter(c => FC_STATE.city === 'all' || c.city === FC_STATE.city) : [];
+}
+
+function fcSetCity(city){ FC_STATE.city = city; FC_STATE.sel = null; buildForecast(); }
+function fcSetWeeks(n){ FC_STATE.weeks = n; FC_STATE.sel = null; buildForecast(); }
+function fcSelect(city, i){ FC_STATE.sel = { city, i, auto:false }; fcRenderHeat(); fcRenderDetail(); }
+
+function buildForecast(){
+  const root = document.getElementById('fc-heat');
+  if(!root) return;
+  const names = liveEntries().map(([c]) => c);
+  FC_STATE.model = { cities: names.map(c => fcCompute(c, FC_STATE.weeks)).filter(Boolean) };
+  if(FC_STATE.city !== 'all' && !names.includes(FC_STATE.city)) FC_STATE.city = 'all';
+
+  // filtros
+  const f = document.getElementById('fc-city-filter');
+  f.innerHTML = `<button class="fbtn ${FC_STATE.city === 'all' ? 'active' : ''}" data-city="all">Todas</button>` +
+    names.map(c => `<button class="fbtn ${FC_STATE.city === c ? 'active' : ''}" data-city="${fcEsc(c)}">${fcEsc(c)}</button>`).join('');
+  f.querySelectorAll('.fbtn').forEach(b => b.addEventListener('click', () => fcSetCity(b.dataset.city)));
+  document.querySelectorAll('#fc-weeks-filter .fbtn').forEach(b => b.classList.toggle('active', +b.dataset.weeks === FC_STATE.weeks));
+
+  // seleção padrão: a praça/semana de maior ocupação prevista
+  const vis = fcVisible();
+  const valid = FC_STATE.sel && !FC_STATE.sel.auto && vis.some(c => c.city === FC_STATE.sel.city && FC_STATE.sel.i < c.weeks.length);
+  if(!valid){
+    let best = null;
+    vis.forEach(c => c.weeks.forEach(w => { if(!best || w.pct > best.pct) best = { city:c.city, i:w.i, pct:w.pct }; }));
+    FC_STATE.sel = best ? { city:best.city, i:best.i, auto:true } : null;
+  }
+
+  fcRenderNote(); fcRenderKpis(); fcRenderHeat(); fcRenderChart(); fcRenderDetail();
+}
+
+function fcRenderNote(){
+  const el = document.getElementById('fc-note');
+  const hasProj = Object.values(CALENDAR_CAMPAIGNS || {}).some(a => (a || []).some(c => c.circ));
+  const legacy = !FC_STATE.v1 && !hasProj;
+  let html = `<p><b>Como é calculado:</b> campanhas que já estão no ar entram com as inserções reais de cada estação; campanhas agendadas (aba BD_TX) entram estimadas — estações do circuito × ${FC_DEFAULT_INS} inserções/dia, divididas igualmente. Ocupação = inserções ÷ capacidade (${FC_CAP_DEFAULT.toLocaleString('pt-BR')}/dia por estação).</p>`;
+  if(legacy){
+    html += `<p><b>⚠ Atualize o Apps Script (v17):</b> enquanto ele não for atualizado, a previsão considera só as campanhas que já estão no ar — as agendadas ainda não chegam ao painel.</p>`;
+  }
+  el.classList.toggle('warn', legacy);
+  el.innerHTML = html;
+}
+
+function fcRenderKpis(){
+  const vis = fcVisible(), el = document.getElementById('fc-kpis');
+  if(!vis.length){ el.innerHTML = ''; return; }
+  const nWeeks = vis[0].weeks.length;
+  const totSt = vis.reduce((a, c) => a + c.nSt, 0);
+  const avgAt = i => vis.reduce((a, c) => a + c.weeks[i].pct * c.nSt, 0) / totSt;
+  const todayAvg = vis.reduce((a, c) => a + c.today * c.nSt, 0) / totSt;
+
+  const nextI = nWeeks > 1 ? 1 : 0, nextW = vis[0].weeks[nextI];
+  const nextAvg = avgAt(nextI);
+  let nextTop = null;
+  vis.forEach(c => { const w = c.weeks[nextI]; if(!nextTop || w.pct > nextTop.pct) nextTop = { city:c.city, pct:w.pct }; });
+
+  let peak = null, overCW = 0, overCities = new Set();
+  vis.forEach(c => c.weeks.forEach(w => {
+    if(!peak || w.pct > peak.pct) peak = { city:c.city, w, pct:w.pct };
+    if(w.pct > 1.0001){ overCW++; overCities.add(c.city); }
+  }));
+  const overSt = vis.reduce((a, c) => a + c.weeks[nextI].over, 0);
+
+  el.innerHTML = `
+    <div class="fc-kpi lvl-${fcLevel(nextAvg)}">
+      <div class="fc-kpi-label">Próxima semana</div>
+      <div class="fc-kpi-value">${fcPct(nextAvg)}</div>
+      <div class="fc-kpi-sub">${fcDM(nextW.ws)} a ${fcDM(nextW.we)} · hoje: <b>${fcPct(todayAvg)}</b>${vis.length > 1 ? `<br>Mais cheia: <b>${fcEsc(nextTop.city)}</b> (${fcPct(nextTop.pct)})` : ''}</div>
+    </div>
+    <div class="fc-kpi lvl-${fcLevel(peak.pct)}">
+      <div class="fc-kpi-label">Pico previsto</div>
+      <div class="fc-kpi-value">${fcPct(peak.pct)}</div>
+      <div class="fc-kpi-sub"><b>${fcEsc(peak.city)}</b><br>semana de ${fcDM(peak.w.ws)} a ${fcDM(peak.w.we)}</div>
+    </div>
+    <div class="fc-kpi lvl-${overCW ? 'over' : 'ok'}">
+      <div class="fc-kpi-label">Semanas acima de 100%</div>
+      <div class="fc-kpi-value">${overCW}</div>
+      <div class="fc-kpi-sub">${overCW ? `em ${overCities.size} praça${overCities.size !== 1 ? 's' : ''}: <b>${fcEsc([...overCities].join(', '))}</b>` : `nenhuma nas próximas ${nWeeks} semanas`}</div>
+    </div>
+    <div class="fc-kpi lvl-${overSt ? 'over' : 'ok'}">
+      <div class="fc-kpi-label">Estações lotadas na próxima semana</div>
+      <div class="fc-kpi-value">${overSt}</div>
+      <div class="fc-kpi-sub">estações acima de 100% de ocupação (de ${totSt})</div>
+    </div>`;
+}
+
+function fcRenderHeat(){
+  const vis = fcVisible(), el = document.getElementById('fc-heat');
+  if(!vis.length){ el.innerHTML = '<div class="fc-empty">Sem dados de ocupação ainda.</div>'; return; }
+  const nWeeks = vis[0].weeks.length;
+  const sel = FC_STATE.sel;
+
+  const head = `<tr><th class="fc-th-city">Praça</th><th>Hoje<small>real</small></th>` +
+    vis[0].weeks.map(w => `<th>${w.i === 0 ? 'Esta semana' : fcDM(w.ws)}<small>${w.i === 0 ? fcDM(w.first) + ' a ' + fcDM(w.we) : 'a ' + fcDM(w.we)}</small></th>`).join('') + '</tr>';
+
+  const cell = (c, w) => {
+    const lvl = fcLevel(w.pct);
+    const bc = Math.min(100, w.pctC * 100), bp = Math.max(0, Math.min(100 - bc, w.pctP * 100));
+    const sub = w.peak > w.pct + 0.02 ? 'pico ' + Math.round(w.peak * 100) + '%' : '&nbsp;';
+    const on = sel && sel.city === c.city && sel.i === w.i ? ' sel' : '';
+    return `<td class="fc-cell lvl-${lvl}${on}" data-city="${fcEsc(c.city)}" data-i="${w.i}" title="${fcEsc(c.city)} — ${fcDM(w.ws)} a ${fcDM(w.we)}: ${fcPct(w.pct)}">
+      <b>${(w.pct * 100).toFixed(1)}%</b><small>${sub}</small>
+      <span class="fc-bar"><i style="width:${bc.toFixed(1)}%"></i><i class="p" style="width:${bp.toFixed(1)}%"></i></span></td>`;
+  };
+
+  const rows = vis.map(c => `<tr>
+      <td class="fc-city"><span class="fc-dot" style="background:${c.color}"></span>${fcEsc(c.city)}<small>${c.nSt} estações</small></td>
+      <td class="fc-cell fc-today"><b>${(c.today * 100).toFixed(1)}%</b><small>&nbsp;</small></td>
+      ${c.weeks.map(w => cell(c, w)).join('')}</tr>`).join('');
+
+  let avgRow = '';
+  if(vis.length > 1){
+    const totSt = vis.reduce((a, c) => a + c.nSt, 0);
+    const todayAvg = vis.reduce((a, c) => a + c.today * c.nSt, 0) / totSt;
+    let tds = '';
+    for(let i = 0; i < nWeeks; i++){
+      const p = vis.reduce((a, c) => a + c.weeks[i].pct * c.nSt, 0) / totSt;
+      tds += `<td class="fc-cell lvl-${fcLevel(p)}" style="cursor:default"><b>${(p * 100).toFixed(1)}%</b><small>&nbsp;</small></td>`;
+    }
+    avgRow = `<tr><td class="fc-city"><b>Média geral</b><small>${totSt} estações</small></td><td class="fc-cell fc-today"><b>${(todayAvg * 100).toFixed(1)}%</b><small>&nbsp;</small></td>${tds}</tr>`;
+  }
+
+  el.innerHTML = `<table class="fc-table"><thead>${head}</thead><tbody>${rows}${avgRow}</tbody></table>`;
+  el.querySelectorAll('td.fc-cell[data-city]').forEach(td => td.addEventListener('click', () => fcSelect(td.dataset.city, +td.dataset.i)));
+}
+
+function fcRenderChart(){
+  const vis = fcVisible(), el = document.getElementById('fc-chart'), lg = document.getElementById('fc-chart-legend');
+  if(!vis.length){ el.innerHTML = ''; lg.innerHTML = ''; return; }
+  const W = 960, H = 280, L = 46, R = 16, T = 14, B = 34;
+  const n = vis[0].weeks.length;
+  const maxV = Math.max(1.15, ...vis.flatMap(c => c.weeks.map(w => w.pct))) * 1.04;
+  const x = i => L + (n === 1 ? (W - L - R) / 2 : i * (W - L - R) / (n - 1));
+  const y = v => T + (1 - v / maxV) * (H - T - B);
+  let g = '';
+  for(let v = 0; v <= maxV; v += 0.25){
+    g += `<line class="fc-grid" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${Math.round(v * 100)}%</text>`;
+  }
+  g += `<line class="fc-cap" x1="${L}" x2="${W - R}" y1="${y(1)}" y2="${y(1)}"/><text class="fc-cap-lbl" x="${W - R}" y="${y(1) - 6}" text-anchor="end">Capacidade 100%</text>`;
+  const step = n > 14 ? 2 : 1;
+  vis[0].weeks.forEach(w => { if(w.i % step === 0) g += `<text x="${x(w.i)}" y="${H - 12}" text-anchor="middle">${w.i === 0 ? 'Agora' : fcDM(w.ws)}</text>`; });
+  vis.forEach(c => {
+    const pts = c.weeks.map(w => `${x(w.i).toFixed(1)},${y(w.pct).toFixed(1)}`).join(' ');
+    g += `<polyline fill="none" stroke="${c.color}" stroke-width="2.2" stroke-linejoin="round" points="${pts}"/>`;
+    c.weeks.forEach(w => {
+      g += `<circle cx="${x(w.i).toFixed(1)}" cy="${y(w.pct).toFixed(1)}" r="3.6" fill="${c.color}"><title>${fcEsc(c.city)} — ${fcDM(w.ws)} a ${fcDM(w.we)}: ${fcPct(w.pct)}</title></circle>`;
+    });
+  });
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Ocupação prevista por semana">${g}</svg>`;
+  lg.innerHTML = vis.map(c => `<span><span class="fc-dot" style="background:${c.color}"></span>${fcEsc(c.city)}</span>`).join('');
+}
+
+function fcRenderDetail(){
+  const el = document.getElementById('fc-detail'), sel = FC_STATE.sel;
+  const c = sel && fcVisible().find(x => x.city === sel.city);
+  const w = c && c.weeks[sel.i];
+  if(!w){ el.innerHTML = '<div class="fc-empty">Selecione uma semana no mapa acima para ver o que a compõe.</div>'; return; }
+  const lvl = fcLevel(w.pct);
+  const range = `${fcDM(w.first)} a ${fcDM(w.we)}` + (w.i === 0 ? ' (resto da semana atual)' : '');
+
+  const camps = w.items.length ? w.items.map(it => {
+    const tag = it.kind === 'confirmed' ? '<span class="fc-tag on">NO AR</span>' : '<span class="fc-tag sch">AGENDADA</span>';
+    const flow = (it.enters ? '<span class="fc-tag in">ENTRA</span>' : '') + (it.ends ? '<span class="fc-tag out">ENCERRA</span>' : '');
+    const est = it.kind === 'confirmed' ? it.nEff + ' estações' : '≈ ' + Math.round(it.nEff) + ' estações (estimado)';
+    return `<div class="fc-camp"><div class="fc-camp-main">
+        <div class="fc-camp-name" title="${fcEsc(it.nome)}">${fcEsc(it.nome)}</div>
+        <div class="fc-camp-meta">${fcDM(it.ini)} a ${fcDM(it.fim)} · ${est} ${tag}${flow}</div></div>
+        <div class="fc-camp-pp">${fcPP(it.pp)}</div></div>`;
+  }).join('') : '<div class="fc-empty">Nenhuma campanha nesta semana.</div>';
+
+  const top = w.stations.slice().sort((a, b) => b.pct - a.pct).slice(0, 8);
+  const stHtml = top.map(s => {
+    const l = fcLevel(s.pct);
+    return `<div class="fc-st"><span>${fcEsc(s.cod)}<small>${fcEsc(s.name)}</small></span><b style="color:${l === 'over' ? '#ef4444' : l === 'high' ? '#f59e0b' : 'var(--text)'}">${fcPct(s.pct)}</b></div>`;
+  }).join('');
+  const circHtml = w.circuits.length > 1 ? `<div class="fc-circ"><div class="fc-sec-title">Por circuito (média · mais cheia)</div>` +
+    w.circuits.map(k => `<div class="fc-st"><span>${fcEsc(k.name)}<small>${k.n} estações</small></span><b>${fcPct(k.avg)} · ${fcPct(k.max)}</b></div>`).join('') + '</div>' : '';
+
+  el.innerHTML = `
+    <div class="fc-detail-head">
+      <div><div class="fc-detail-title"><span class="fc-dot" style="background:${c.color}"></span>${fcEsc(c.city)}</div>
+        <div class="fc-detail-range">Semana de ${range}</div></div>
+      <div class="fc-detail-big lvl-${lvl}">${fcPct(w.pct)}<small>${FC_LEVEL_TXT[lvl]}</small></div>
+    </div>
+    <div class="fc-split">
+      <span>No ar: <b>${fcPct(w.pctC)}</b></span>
+      <span>Agendadas: <b>${w.hasProjected || w.pctP > 0 ? fcPP(w.pctP) : '—'}</b></span>
+      <span>Dia de pico: <b>${fcDM(w.peakDay)} · ${fcPct(w.peak)}</b></span>
+      <span>Estações acima de 100%: <b>${w.over}</b></span>
+    </div>
+    <div class="fc-cols">
+      <div><div class="fc-sec-title">Campanhas nesta semana (peso na ocupação da praça)</div><div class="fc-camps-scroll">${camps}</div></div>
+      <div><div class="fc-sec-title">Estações mais cheias${w.hasProjected ? ' (inclui estimativa das agendadas)' : ''}</div>${stHtml}${circHtml}</div>
+    </div>`;
+}
+
+
 // ══ NAV ══
 // ══ SIDEBAR NAV (demo) ══
 function openSidebar(){
@@ -3475,6 +3972,7 @@ function showPage(id,el){
   if(id==='trend') buildTrend();
   if(id==='circuits') buildCircuits();
   if(id==='clients') buildAdvertiserRanking();
+  if(id==='forecast') buildForecast();
   if(id==='calendar'){
     const { occ, weekLabel } = getCalViewOcc();
     buildCalOccStrip(occ, weekLabel, null);
@@ -3745,7 +4243,7 @@ function applySheetsPayload(d, opts){
   const isNewFormat = d.occ !== undefined || d.stations !== undefined || d.weekly !== undefined;
   if(!isNewFormat){
     Object.assign(ACTIVE_CAMPAIGNS, d);
-    buildOverview(); buildCampaigns(); buildCalendar();
+    buildOverview(); buildCampaigns(); buildForecast();
     return;
   }
 
@@ -3807,6 +4305,8 @@ function applySheetsPayload(d, opts){
 
   const hasCalCamps = d.campaignsCalendar && Object.values(d.campaignsCalendar).some(v => v.length >= 0);
   if(hasCalCamps) Object.assign(CALENDAR_CAMPAIGNS, d.campaignsCalendar);
+  if(d.capacity) Object.assign(FC_CAPACITY, d.capacity);
+  FC_STATE.v1 = !!d.forecastV;
 
   if(!fromCache){
     const changes = [];
@@ -3837,6 +4337,7 @@ function applySheetsPayload(d, opts){
   buildStations();
   buildCampaigns();
   buildCircuits();
+  buildForecast();
   buildCalendar();
   buildTrend();
   buildAdvertiserRanking();
@@ -4425,7 +4926,7 @@ function updateSyncIndicator(){
 // ══ TV / PRESENTATION MODE ══
 let tvInterval = null;
 let tvIdx = 0;
-const TV_PAGES = ['overview','stations','trend','circuits','campaigns','clients','calendar'];
+const TV_PAGES = ['overview','stations','trend','circuits','campaigns','clients','forecast','calendar'];
 const TV_DURATION = 12000; // 12s per page
 
 function toggleTVMode(){
@@ -4506,7 +5007,7 @@ if(!_usedCache){
   buildStations();
   buildCampaigns();
   buildCircuits();
-  buildCalendar();
+  buildForecast();
   buildAdvertiserRanking();
 }
 
@@ -4565,7 +5066,7 @@ function doLogin(){
       // Build all pages immediately with embedded data
       applyStationFaces();
   applyStationExclusions();
-      buildOverview(); buildStations(); buildCampaigns(); buildCircuits(); buildCalendar(); buildAdvertiserRanking();
+      buildOverview(); buildStations(); buildCampaigns(); buildCircuits(); buildForecast(); buildAdvertiserRanking();
       // Then update campaigns live from Sheets
       loadFromSheets();
     }, 400);
