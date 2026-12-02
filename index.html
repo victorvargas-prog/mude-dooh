@@ -1051,6 +1051,20 @@ tbody td{padding:10px 16px;font-size:12px;}
 }
 
 @media (max-width:768px){ #cal-city-filter{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:4px;} #cal-city-filter::-webkit-scrollbar{display:none;} #cal-city-filter .fbtn{flex-shrink:0;} .cal-occ-strip{grid-template-columns:repeat(2,1fr);} }
+/* Calendário em visão semanal */
+.cal-grid.cal-week { min-width:900px; }
+.cal-grid.cal-week .cal-cell { min-height:260px; padding:8px 7px; }
+.cal-grid.cal-week .cal-day-num { display:flex; justify-content:space-between; align-items:center; font-size:12px; margin-bottom:8px; }
+.cal-grid.cal-week .cal-wk-name { display:none; font-weight:700; margin-right:6px; }
+.cal-grid.cal-week .cal-camp-pill { font-size:10px; padding:3px 6px; margin-bottom:3px; }
+.cal-day-count { font-size:10px; font-weight:700; color:var(--muted); background:var(--surface2); border-radius:10px; padding:1px 7px; }
+.cal-grid.cal-week .cal-future-badge { display:none; }
+@media (max-width:860px) {
+  .cal-grid.cal-week { grid-template-columns:1fr; min-width:0; }
+  .cal-grid.cal-week .cal-day-header { display:none; }
+  .cal-grid.cal-week .cal-cell { min-height:0; }
+  .cal-grid.cal-week .cal-wk-name { display:inline; }
+}
 /* ── FORECAST PAGE (Previsão semanal) ── */
 .fc-note { font-size:12px; color:var(--muted); line-height:1.65; background:var(--surface); border:1px solid var(--border); border-left:3px solid var(--red); border-radius:8px; padding:12px 14px; margin:-12px 0 18px; }
 .fc-note b { color:var(--text); font-weight:600; }
@@ -1410,9 +1424,10 @@ footer{text-align:center;padding:24px;color:var(--muted);font-size:11px;border-t
   <!-- Month nav + city filter -->
   <div class="cal-controls">
     <div class="cal-month-nav">
-      <button class="cal-nav-btn" onclick="calPrevMonth()">&#8592;</button>
+      <button class="cal-nav-btn" onclick="calShiftWeek(-1)" title="Semana anterior">&#8592;</button>
       <span class="cal-month-label" id="cal-month-label"></span>
-      <button class="cal-nav-btn" onclick="calNextMonth()">&#8594;</button>
+      <button class="cal-nav-btn" onclick="calShiftWeek(1)" title="Próxima semana">&#8594;</button>
+      <button class="cal-nav-btn" onclick="calGoToday()" style="font-size:12px;font-weight:600" title="Voltar para a semana atual">Hoje</button>
     </div>
     <div class="cal-city-filter" id="cal-city-filter">
       <button class="fbtn active" onclick="calFilterCity('all',this)">Todas</button>
@@ -3152,8 +3167,10 @@ function renderTopStations(){
 
 
 // ══ CALENDAR PAGE ══
-let calYear  = new Date().getFullYear();
-let calMonth = new Date().getMonth(); // 0-indexed
+// Calendário semanal: a seta anda de semana em semana (semana = segunda a domingo)
+let calWeekStart = (function(){ const d = new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d; })();
+const CAL_WEEK_NAMES = ['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'];
+function calFmt(d){ return String(d.getDate()).padStart(2,'0') + '/' + String(d.getMonth()+1).padStart(2,'0') + '/' + d.getFullYear(); }
 let calCityFilter = 'all';
 
 const MONTH_NAMES = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
@@ -3210,9 +3227,16 @@ function getOccForDate(sortedWeekly, targetDate){
 
 // Get the occupancy for the current calendar view (use mid-month reference date)
 function getCalViewOcc(){
-  const weekly  = buildWeeklyLookup();
-  const refDate = new Date(calYear, calMonth, 15); refDate.setHours(0,0,0,0);
-  return getOccForDate(weekly, refDate);
+  const weekly = buildWeeklyLookup();
+  const ref = new Date(calWeekStart); ref.setDate(ref.getDate() + 3); ref.setHours(0,0,0,0);   // meio da semana
+  const r = getOccForDate(weekly, ref);
+  // só vale se o registro semanal da Gerencial é desta mesma semana (não de semanas atrás)
+  if(r.occ && r.weekLabel){
+    const d = parseBR(r.weekLabel);
+    if(!isNaN(d) && (ref - d) <= 6 * 86400000) return r;
+  }
+  // sem Gerencial para esta semana: a faixa usa a previsão do painel
+  return { occ:{}, weekLabel: calFmt(calWeekStart) };
 }
 
 // Get occ for a specific clicked date
@@ -3224,7 +3248,8 @@ function getOccForSpecificDate(date){
 
 function buildCalOccStrip(occData, weekLabel, clickedDateStr){
   const strip = document.getElementById('cal-occ-strip');
-  const hasData = occData && Object.keys(occData).length > 0;
+  occData = occData || {};
+  const hasData = Object.keys(occData).length > 0 || !!(FC_STATE.model && FC_STATE.model.cities.length);
 
   // Update/create the week label indicator
   let indicator = document.getElementById('cal-occ-week-label');
@@ -3325,17 +3350,15 @@ function buildCalLegend(){
   </div>`;
 }
 
-function calPrevMonth(){
-  calMonth--; if(calMonth<0){calMonth=11;calYear--;}
+function calRefresh(){
   const { occ, weekLabel } = getCalViewOcc();
   buildCalOccStrip(occ, weekLabel, null);
   renderCalendar();
 }
-function calNextMonth(){
-  calMonth++; if(calMonth>11){calMonth=0;calYear++;}
-  const { occ, weekLabel } = getCalViewOcc();
-  buildCalOccStrip(occ, weekLabel, null);
-  renderCalendar();
+function calShiftWeek(n){ calWeekStart.setDate(calWeekStart.getDate() + 7 * n); calRefresh(); }
+function calGoToday(){
+  const d = new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  calWeekStart = d; calRefresh();
 }
 
 function calFilterCity(city, btn){
@@ -3380,81 +3403,44 @@ function getAllCamps(){
 }
 
 function renderCalendar(){
-  document.getElementById('cal-month-label').textContent = `${MONTH_NAMES[calMonth]} ${calYear}`;
+  const ws = new Date(calWeekStart), we = fcAdd(ws, 6);
+  document.getElementById('cal-month-label').textContent =
+    `${String(ws.getDate()).padStart(2,'0')}/${String(ws.getMonth()+1).padStart(2,'0')} a ${calFmt(we)}`;
 
   const grid = document.getElementById('cal-grid');
   grid.innerHTML = '';
+  grid.classList.add('cal-week');
 
-  // Day headers
-  DAY_NAMES.forEach(d=>{
-    const h = document.createElement('div');
-    h.className = 'cal-day-header';
-    h.textContent = d;
-    grid.appendChild(h);
+  CAL_WEEK_NAMES.forEach(d=>{
+    const hd = document.createElement('div');
+    hd.className = 'cal-day-header';
+    hd.textContent = d;
+    grid.appendChild(hd);
   });
 
-  const firstDay = new Date(calYear, calMonth, 1).getDay();
-  const daysInMonth = new Date(calYear, calMonth+1, 0).getDate();
-  const daysInPrev  = new Date(calYear, calMonth, 0).getDate();
   const today = new Date(); today.setHours(0,0,0,0);
+  const allCamps = getAllCamps()
+    .filter(c => calCityFilter==='all' || c.city===calCityFilter)
+    .filter(c => parseBR(c.inicio) && parseBR(c.fim));
+  const cityOrder = Object.keys(CC);
 
-  const allCamps = getAllCamps().filter(c => calCityFilter==='all' || c.city===calCityFilter);
-
-  // Total cells: fill 6 rows
-  const totalCells = 42;
-
-  for(let i=0; i<totalCells; i++){
-    let day, month, year, otherMonth = false;
-
-    if(i < firstDay){
-      // prev month
-      day = daysInPrev - firstDay + i + 1;
-      month = calMonth - 1; year = calYear;
-      if(month < 0){ month = 11; year--; }
-      otherMonth = true;
-    } else if(i - firstDay >= daysInMonth){
-      // next month
-      day = i - firstDay - daysInMonth + 1;
-      month = calMonth + 1; year = calYear;
-      if(month > 11){ month = 0; year++; }
-      otherMonth = true;
-    } else {
-      day = i - firstDay + 1;
-      month = calMonth; year = calYear;
-    }
-
-    const cellDate = new Date(year, month, day);
-    cellDate.setHours(0,0,0,0);
+  for(let i=0; i<7; i++){
+    const cellDate = fcAdd(ws, i);
     const isToday = cellDate.getTime() === today.getTime();
+    const activeCamps = allCamps.filter(c => {
+      const s = parseBR(c.inicio), e = parseBR(c.fim);
+      s.setHours(0,0,0,0); e.setHours(0,0,0,0);
+      return cellDate >= s && cellDate <= e;
+    }).sort((a,b) => (cityOrder.indexOf(a.city) - cityOrder.indexOf(b.city)) || String(a.nome).localeCompare(String(b.nome)));
 
-    // Find campaigns active on this day
-    const activeCamps = allCamps.filter(c=>{
-      const start = parseBR(c.inicio);
-      const end   = parseBR(c.fim);
-      start.setHours(0,0,0,0); end.setHours(0,0,0,0);
-      return cellDate >= start && cellDate <= end;
-    });
-
-    const isFutureDay = cellDate > today && !otherMonth;
+    const dateStr = calFmt(cellDate);
     const cell = document.createElement('div');
-    cell.className = 'cal-cell' +
-      (otherMonth ? ' other-month' : '') +
-      (isToday ? ' today' : '') +
-      (isFutureDay ? ' future-day' : '') +
-      (activeCamps.length > 0 ? ' has-camps' : '');
+    cell.className = 'cal-cell' + (isToday ? ' today' : '') + (cellDate > today ? ' future-day' : '') + (activeCamps.length ? ' has-camps' : '');
+    cell.onclick = () => { updateOccStripForDate(cellDate, dateStr); showCalDetail(dateStr, activeCamps); };
 
-    const dateStr = `${String(day).padStart(2,'0')}/${String(month+1).padStart(2,'0')}/${year}`;
-    cell.onclick = () => {
-      updateOccStripForDate(new Date(year, month, day), dateStr);
-      showCalDetail(dateStr, activeCamps);
-    };
-
-    // Day number
-    let html = `<div class="cal-day-num">${day}</div>${isFutureDay ? '<div class="cal-future-badge">📈</div>' : ''}`;
-
-    // Show pills (max 3, then "+N mais")
-    const MAX_PILLS = 3;
-    activeCamps.slice(0, MAX_PILLS).forEach(c=>{
+    let html = `<div class="cal-day-num"><span class="cal-wk-name">${CAL_WEEK_NAMES[i]} </span>${String(cellDate.getDate()).padStart(2,'0')}/${String(cellDate.getMonth()+1).padStart(2,'0')}` +
+      `${activeCamps.length ? `<span class="cal-day-count">${activeCamps.length}</span>` : ''}</div>`;
+    activeCamps.forEach(c=>{
       const color = CC[c.city] || '#888';
       const client = extractClient(c.nome);
       const cname  = cleanName(c.nome)||c.nome;
@@ -3465,17 +3451,12 @@ function renderCalendar(){
         : `background:${color}20;color:${color};border:1px solid ${color}40`;
       html += `<span class="cal-camp-pill" style="${style}" title="${c.nome} — ${c.city}${isUpcoming?' (a iniciar)':''}">${isUpcoming?'⏳ ':''}${label}</span>`;
     });
-    if(activeCamps.length > MAX_PILLS){
-      html += `<div class="cal-more">+${activeCamps.length - MAX_PILLS} mais</div>`;
-    }
-
+    if(!activeCamps.length) html += '<div class="cal-more" style="margin-top:8px">Sem campanhas</div>';
     cell.innerHTML = html;
     grid.appendChild(cell);
   }
 
-  // Hide detail panel on re-render
   document.getElementById('cal-detail').style.display = 'none';
-  // Remove old trend chart
   document.querySelector('.cal-trend-wrap')?.remove();
 }
 
@@ -3496,7 +3477,7 @@ function showCalDetail(dateStr, camps){
       'Patrocínio':  {bg:'rgba(59,130,246,0.12)',color:'#3b82f6'},
     };
     // Group by city
-    const byCityOrder = ['Rio de Janeiro','Recife','Brasília','Florianópolis','Fortaleza'];
+    const byCityOrder = Object.keys(CC);
     let html = '';
     byCityOrder.forEach(city=>{
       const cityCamps = camps.filter(c=>c.city===city);
@@ -3536,7 +3517,7 @@ function showCalDetail(dateStr, camps){
   trendWrap.innerHTML = `<div class="cal-trend-title">📊 Comparativo — últimas 5 semanas</div>
     <canvas id="cal-mini-trend" height="80" style="width:100%"></canvas>`;
   con.parentNode.appendChild(trendWrap);
-  requestAnimationFrame(()=> drawCalMiniTrend('cal-mini-trend', clickedDateStr));
+  requestAnimationFrame(()=> drawCalMiniTrend('cal-mini-trend', dateStr));
 
   det.style.display = 'block';
   det.scrollIntoView({behavior:'smooth', block:'nearest'});
