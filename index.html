@@ -4113,18 +4113,21 @@ function mapPoints(){
 // Roda DENTRO do arquivo do mapa (por isso é autossuficiente: só usa Leaflet)
 function __mapRender(pts, colorir, LV, geradoEm, pois){
   var map = L.map('map');
-  var carto = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {subdomains:'abcd', maxZoom:19, attribution:'&copy; OpenStreetMap &copy; CARTO'});
+  // Mapas de fundo sem chave de API. (O CARTO passou a exigir chave; o OpenStreetMap bloqueia arquivos abertos direto do computador.)
   var esriRua = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {maxZoom:19, attribution:'Tiles &copy; Esri'});
-  var esriSat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {maxZoom:19, attribution:'Tiles &copy; Esri'});
+  var esriSat = L.layerGroup([
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {maxZoom:19, attribution:'Tiles &copy; Esri'}),
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {maxZoom:19})
+  ]);
   var osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19, attribution:'&copy; OpenStreetMap'});
-  carto.addTo(map);
-  // se o mapa base não carregar (bloqueio de rede/política), troca sozinho pelo da Esri
+  esriRua.addTo(map);
+  // se o mapa base não carregar (rede/política), troca sozinho pelo OpenStreetMap
   var erros = 0, trocou = false;
-  carto.on('tileerror', function(){
+  esriRua.on('tileerror', function(){
     erros++;
-    if(erros >= 4 && !trocou){ trocou = true; map.removeLayer(carto); esriRua.addTo(map); }
+    if(erros >= 4 && !trocou){ trocou = true; map.removeLayer(esriRua); osm.addTo(map); }
   });
-  L.control.layers({'Mapa':carto, 'Mapa (Esri)':esriRua, 'Satélite':esriSat, 'OpenStreetMap':osm}, null, {position:'topleft'}).addTo(map);
+  L.control.layers({'Mapa (ruas)':esriRua, 'Satélite':esriSat, 'OpenStreetMap':osm}, null, {position:'topleft'}).addTo(map);
 
   function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
   function lvl(p){ return p>1 ? 'over' : p>=0.85 ? 'high' : p>=0.6 ? 'ok' : 'low'; }
