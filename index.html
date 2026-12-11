@@ -1460,9 +1460,43 @@ footer{text-align:center;padding:24px;color:var(--muted);font-size:11px;border-t
     <div class="map-actions">
       <button class="export-generate-btn" onclick="mapAction('view')">🗺️ Ver mapa</button>
       <button class="map-mini-btn" onclick="mapAction('html')">⬇ Mapa (HTML)</button>
-      <button class="map-mini-btn" onclick="mapAction('kml')">⬇ KML (Google Earth / Meus Mapas)</button>
+      <button class="map-mini-btn" onclick="mapAction('kml')">⬇ KML</button>
+      <button class="map-mini-btn" onclick="mapAction('csv')">⬇ CSV (Google Meus Mapas)</button>
     </div>
-    <div id="map-summary">O HTML abre em qualquer navegador (precisa de internet para carregar o mapa). O KML você importa no Google Meus Mapas ou no Google Earth.</div>
+    <div id="map-summary">O HTML abre em qualquer navegador (precisa de internet). Para o Google Meus Mapas, o CSV é o jeito mais simples: Criar novo mapa → Importar.</div>
+  </div>
+
+  <div class="export-card" style="margin-bottom:20px">
+    <div class="export-icon">📍</div>
+    <h3>Mapa por Raio / Estabelecimentos</h3>
+    <p style="font-size:12px;color:var(--muted);margin-bottom:14px">Informe os estabelecimentos (ou endereços) que interessam e o raio: o mapa mostra cada ponto com o círculo do raio e as estações que ficam dentro dele, com a distância.</p>
+    <label class="geo-coord-label">Pontos de interesse — um por linha</label>
+    <textarea id="rad-input" rows="5" style="width:100%;padding:10px 12px;border-radius:8px;background:var(--surface2);border:1px solid var(--border);color:var(--text);font-size:12px;font-family:'Inter',sans-serif;resize:vertical" placeholder="Pague Menos Boa Viagem | Av. Boa Viagem, 1000, Recife&#10;Shopping Recife&#10;-8.1190, -34.9040&#10;REC 06-010"></textarea>
+    <div class="geo-coord-hint">Aceita nome do local, endereço, coordenadas (lat, lng) ou código de estação. Use "Rótulo | endereço" para dar um nome ao ponto. Máximo de 40 linhas.</div>
+    <div class="map-pick-bar" style="margin-top:10px">
+      <label class="geo-coord-label" style="margin:0">Raio (km)</label>
+      <input type="text" id="rad-radius" value="1" style="width:70px;flex:none">
+      <select id="rad-city">
+        <option value="">Cidade do endereço: automática</option>
+        <option value="Rio de Janeiro">Rio de Janeiro</option>
+        <option value="Recife">Recife</option>
+        <option value="Brasília">Brasília</option>
+        <option value="Florianópolis">Florianópolis</option>
+        <option value="Fortaleza">Fortaleza</option>
+        <option value="João Pessoa">João Pessoa</option>
+        <option value="Goiânia">Goiânia</option>
+      </select>
+      <button class="export-generate-btn" id="rad-go" onclick="radSearch()">🔎 Localizar e buscar estações</button>
+    </div>
+    <div id="rad-status" style="font-size:11px;margin-top:8px;line-height:1.6"></div>
+    <div id="rad-summary" style="font-size:12px;color:var(--muted);margin-top:8px"></div>
+    <label class="export-check" style="margin-top:8px"><input type="checkbox" id="rad-colorir" checked> <span>Colorir as estações pela ocupação de hoje</span></label>
+    <div class="map-actions">
+      <button class="export-generate-btn" onclick="radAction('view')">🗺️ Ver mapa</button>
+      <button class="map-mini-btn" onclick="radAction('html')">⬇ Mapa (HTML)</button>
+      <button class="map-mini-btn" onclick="radAction('kml')">⬇ KML</button>
+      <button class="map-mini-btn" onclick="radAction('csv')">⬇ CSV (Google Meus Mapas)</button>
+    </div>
   </div>
 
   <div class="export-card" style="margin-bottom:20px">
@@ -1522,8 +1556,9 @@ footer{text-align:center;padding:24px;color:var(--muted);font-size:11px;border-t
 <div id="map-modal">
   <div class="map-modal-head">
     <span class="map-modal-title" id="map-modal-title">Mapa de estações</span>
-    <button class="map-mini-btn" onclick="mapAction('html')">⬇ HTML</button>
-    <button class="map-mini-btn" onclick="mapAction('kml')">⬇ KML</button>
+    <button class="map-mini-btn" onclick="mapModalDownload('html')">⬇ HTML</button>
+    <button class="map-mini-btn" onclick="mapModalDownload('kml')">⬇ KML</button>
+    <button class="map-mini-btn" onclick="mapModalDownload('csv')">⬇ CSV</button>
     <button class="map-mini-btn" onclick="closeMapPreview()">✕ Fechar</button>
   </div>
   <iframe id="map-frame" title="Mapa de estações"></iframe>
@@ -4057,31 +4092,58 @@ function updateMapCount(){
   if(el) el.textContent = MAPSEL.size + (MAPSEL.size===1 ? ' estação selecionada' : ' estações selecionadas');
 }
 
+function mapStationPoint(s){
+  const lat = parseFloat(s.lat), lng = parseFloat(s.lng);
+  if(!isFinite(lat) || !isFinite(lng) || (!lat && !lng)) return null;
+  const camps = (ACTIVE_CAMPAIGNS[s.city]||[])
+    .filter(c => Array.isArray(c.estacoes) && c.estacoes.includes(s.cod))
+    .map(c => { const cl = extractClient(c.nome); return (cl ? cl+' — ' : '') + (cleanName(c.nome) || c.nome); });
+  return {cod:s.cod, name:s.name||'', city:s.city, circuit:s.circuit||'', lat, lng, pct:+s.pct||0, camps, near:[]};
+}
 function mapPoints(){
   const pts = [], semCoord = [];
   mapAllStations().forEach(s => {
     if(!MAPSEL.has(s.cod)) return;
-    const lat = parseFloat(s.lat), lng = parseFloat(s.lng);
-    if(!isFinite(lat) || !isFinite(lng) || (!lat && !lng)){ semCoord.push(s.cod); return; }
-    const camps = (ACTIVE_CAMPAIGNS[s.city]||[])
-      .filter(c => Array.isArray(c.estacoes) && c.estacoes.includes(s.cod))
-      .map(c => { const cl = extractClient(c.nome); return (cl ? cl+' — ' : '') + (cleanName(c.nome) || c.nome); });
-    pts.push({cod:s.cod, name:s.name||'', city:s.city, circuit:s.circuit||'', lat, lng, pct:+s.pct||0, camps});
+    const p = mapStationPoint(s);
+    if(p) pts.push(p); else semCoord.push(s.cod);
   });
   return {pts, semCoord};
 }
 
 // Roda DENTRO do arquivo do mapa (por isso é autossuficiente: só usa Leaflet)
-function __mapRender(pts, colorir, LV, geradoEm){
+function __mapRender(pts, colorir, LV, geradoEm, pois){
   var map = L.map('map');
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19, attribution:'&copy; OpenStreetMap'}).addTo(map);
+  var carto = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {subdomains:'abcd', maxZoom:19, attribution:'&copy; OpenStreetMap &copy; CARTO'});
+  var esriRua = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {maxZoom:19, attribution:'Tiles &copy; Esri'});
+  var esriSat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {maxZoom:19, attribution:'Tiles &copy; Esri'});
+  var osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19, attribution:'&copy; OpenStreetMap'});
+  carto.addTo(map);
+  // se o mapa base não carregar (bloqueio de rede/política), troca sozinho pelo da Esri
+  var erros = 0, trocou = false;
+  carto.on('tileerror', function(){
+    erros++;
+    if(erros >= 4 && !trocou){ trocou = true; map.removeLayer(carto); esriRua.addTo(map); }
+  });
+  L.control.layers({'Mapa':carto, 'Mapa (Esri)':esriRua, 'Satélite':esriSat, 'OpenStreetMap':osm}, null, {position:'topleft'}).addTo(map);
+
   function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
   function lvl(p){ return p>1 ? 'over' : p>=0.85 ? 'high' : p>=0.6 ? 'ok' : 'low'; }
+  function dist(m){ return m < 1000 ? Math.round(m) + ' m' : (m/1000).toFixed(2).replace('.', ',') + ' km'; }
   var bounds = [], marks = [];
+  (pois || []).forEach(function(o){
+    var c = L.circle([o.lat, o.lng], {radius:o.raioKm*1000, color:'#111111', weight:2, dashArray:'6 4', fillColor:'#ed1847', fillOpacity:0.07}).addTo(map);
+    var ic = L.divIcon({className:'', iconSize:[30,30], iconAnchor:[15,15], html:'<div style="width:30px;height:30px;border-radius:50%;background:#111;color:#fff;border:3px solid #fff;box-shadow:0 1px 6px rgba(0,0,0,.5);font:16px/24px Arial;text-align:center">&#9733;</div>'});
+    var pm = L.marker([o.lat, o.lng], {icon:ic, zIndexOffset:1000}).addTo(map);
+    pm.bindPopup('<b>'+esc(o.label)+'</b>'+(o.addr?'<br><span style="color:#666">'+esc(o.addr)+'</span>':'')+'<br>Raio: <b>'+String(o.raioKm).replace('.', ',')+' km</b><br><b>'+o.n+'</b> estação(ões) no raio');
+    pm.bindTooltip(o.label, {permanent:true, direction:'bottom', offset:[0,14]});
+    var dLat = o.raioKm / 111.32, dLng = o.raioKm / (111.32 * Math.cos(o.lat * Math.PI / 180));
+    bounds.push([o.lat - dLat, o.lng - dLng], [o.lat + dLat, o.lng + dLng]);
+  });
   pts.forEach(function(p){
     var col = colorir ? LV[lvl(p.pct)].c : '#ed1847';
     var m = L.circleMarker([p.lat, p.lng], {radius:9, color:'#ffffff', weight:2, fillColor:col, fillOpacity:0.95}).addTo(map);
     var h = '<b>'+esc(p.cod)+'</b><br>'+esc(p.name)+'<br><span style="color:#666">'+esc(p.city)+(p.circuit?' · '+esc(p.circuit):'')+'</span><br>Ocupação hoje: <b>'+Math.round(p.pct*100)+'%</b>';
+    if(p.near && p.near.length){ h += '<br>' + p.near.map(function(n){ return 'A <b>'+dist(n.m)+'</b> de '+esc(n.label); }).join('<br>'); }
     if(p.camps.length){
       h += '<ul style="margin:6px 0 0;padding-left:16px">' + p.camps.slice(0,10).map(function(c){ return '<li>'+esc(c)+'</li>'; }).join('') + (p.camps.length>10 ? '<li>… +'+(p.camps.length-10)+'</li>' : '') + '</ul>';
     } else { h += '<br><i style="color:#888">Sem campanha no ar</i>'; }
@@ -4090,7 +4152,7 @@ function __mapRender(pts, colorir, LV, geradoEm){
     marks.push({m:m, cod:p.cod});
     bounds.push([p.lat, p.lng]);
   });
-  // código ao lado do ponto: só aparece fixo quando dá zoom (senão os rótulos se sobrepõem); no zoom aberto, ao passar o mouse
+  // código ao lado do ponto: só aparece fixo quando dá zoom (senão os rótulos se sobrepõem)
   function rotulos(){
     var fixo = map.getZoom() >= 15 && marks.length <= 80;
     marks.forEach(function(k){ k.m.unbindTooltip(); k.m.bindTooltip(k.cod, {permanent: fixo, direction:'top', offset:[0,-8]}); });
@@ -4102,7 +4164,7 @@ function __mapRender(pts, colorir, LV, geradoEm){
   info.onAdd = function(){
     var d = L.DomUtil.create('div');
     d.style.cssText = 'background:#fff;padding:8px 12px;border-radius:8px;box-shadow:0 1px 6px rgba(0,0,0,.3);font:12px Arial,sans-serif';
-    d.innerHTML = '<b>Mude — Estações</b><br>'+pts.length+' ponto'+(pts.length===1?'':'s')+'<br><span style="color:#777">'+esc(geradoEm)+'</span>';
+    d.innerHTML = '<b>Mude — Estações</b><br>'+pts.length+' estaç'+(pts.length===1?'ão':'ões')+((pois||[]).length?'<br>'+pois.length+' ponto'+(pois.length===1?'':'s')+' de interesse':'')+'<br><span style="color:#777">'+esc(geradoEm)+'</span>';
     return d;
   };
   info.addTo(map);
@@ -4118,31 +4180,56 @@ function __mapRender(pts, colorir, LV, geradoEm){
   }
 }
 
-function buildMapHtml(pts, colorir){
+function buildMapHtml(pts, colorir, pois){
   const dados = JSON.stringify(pts).replace(/</g, '\\u003c');
+  const pontos = JSON.stringify(pois||[]).replace(/</g, '\\u003c');
   const geradoEm = new Date().toLocaleString('pt-BR');
   return '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mapa de estações — Mude</title>'
+    + '<meta name="referrer" content="strict-origin-when-cross-origin">'
     + '<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">'
     + '<style>html,body{height:100%;margin:0}#map{height:100%}</style></head><body><div id="map"></div>'
     + '<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"><\/script>'
-    + '<script>(' + __mapRender.toString() + ')(' + dados + ',' + (colorir ? 'true' : 'false') + ',' + JSON.stringify(MAP_LV) + ',' + JSON.stringify(geradoEm) + ');<\/script>'
+    + '<script>(' + __mapRender.toString() + ')(' + dados + ',' + (colorir ? 'true' : 'false') + ',' + JSON.stringify(MAP_LV) + ',' + JSON.stringify(geradoEm) + ',' + pontos + ');<\/script>'
     + '</body></html>';
 }
 
-function buildMapKml(pts, colorir){
+function mapCirclePolygon(lat, lng, raioKm){
+  const pts = [], R = 6371, d = raioKm / R, la = lat * Math.PI/180, lo = lng * Math.PI/180;
+  for(let i = 0; i <= 48; i++){
+    const b = i / 48 * 2 * Math.PI;
+    const la2 = Math.asin(Math.sin(la)*Math.cos(d) + Math.cos(la)*Math.sin(d)*Math.cos(b));
+    const lo2 = lo + Math.atan2(Math.sin(b)*Math.sin(d)*Math.cos(la), Math.cos(d) - Math.sin(la)*Math.sin(la2));
+    pts.push((lo2*180/Math.PI).toFixed(6) + ',' + (la2*180/Math.PI).toFixed(6) + ',0');
+  }
+  return pts.join(' ');
+}
+
+function buildMapKml(pts, colorir, pois){
   const x = s => String(s==null?'':s).replace(/[<>&"']/g, c => ({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&apos;'}[c]));
   const lvl = p => p>1 ? 'over' : p>=0.85 ? 'high' : p>=0.6 ? 'ok' : 'low';
   const icon = {over:'red', high:'ylw', ok:'grn', low:'wht'};
+  const dist = m => m < 1000 ? Math.round(m) + ' m' : (m/1000).toFixed(2) + ' km';
   let k = '<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>Mude — Estações</name>\n';
   Object.keys(icon).forEach(id => {
     k += `<Style id="s_${id}"><IconStyle><Icon><href>https://maps.google.com/mapfiles/kml/paddle/${colorir ? icon[id] : 'red'}-circle.png</href></Icon></IconStyle></Style>\n`;
   });
+  k += '<Style id="s_poi"><IconStyle><Icon><href>https://maps.google.com/mapfiles/kml/paddle/blu-stars.png</href></Icon></IconStyle></Style>\n';
+  k += '<Style id="s_raio"><LineStyle><color>ff111111</color><width>2</width></LineStyle><PolyStyle><color>1f4718ed</color></PolyStyle></Style>\n';
+  if((pois||[]).length){
+    k += '<Folder><name>Pontos de interesse e raios</name>\n';
+    pois.forEach(o => {
+      k += `<Placemark><name>${x(o.label)}</name><description><![CDATA[${(o.addr ? x(o.addr)+'<br>' : '') + 'Raio: ' + o.raioKm + ' km<br>' + o.n + ' estação(ões) no raio'}]]></description><styleUrl>#s_poi</styleUrl><Point><coordinates>${o.lng},${o.lat},0</coordinates></Point></Placemark>\n`;
+      k += `<Placemark><name>Raio ${x(o.label)}</name><styleUrl>#s_raio</styleUrl><Polygon><outerBoundaryIs><LinearRing><coordinates>${mapCirclePolygon(o.lat, o.lng, o.raioKm)}</coordinates></LinearRing></outerBoundaryIs></Polygon></Placemark>\n`;
+    });
+    k += '</Folder>\n';
+  }
   const porCidade = {};
   pts.forEach(p => (porCidade[p.city] = porCidade[p.city] || []).push(p));
   Object.keys(porCidade).forEach(city => {
     k += `<Folder><name>${x(city)}</name>\n`;
     porCidade[city].forEach(p => {
       let d = `<b>${x(p.cod)}</b> — ${x(p.name)}<br>${x(p.city)}${p.circuit ? ' · ' + x(p.circuit) : ''}<br>Ocupação hoje: <b>${Math.round(p.pct*100)}%</b>`;
+      if(p.near && p.near.length) d += '<br>' + p.near.map(n => 'A ' + dist(n.m) + ' de ' + x(n.label)).join('<br>');
       d += p.camps.length ? '<ul>' + p.camps.map(c => '<li>' + x(c) + '</li>').join('') + '</ul>' : '<br><i>Sem campanha no ar</i>';
       k += `<Placemark><name>${x(p.cod)}${p.name ? ' — ' + x(p.name) : ''}</name><description><![CDATA[${d.replace(/\]\]>/g, ']]&gt;')}]]></description><styleUrl>#s_${lvl(p.pct)}</styleUrl><Point><coordinates>${p.lng},${p.lat},0</coordinates></Point></Placemark>\n`;
     });
@@ -4151,33 +4238,135 @@ function buildMapKml(pts, colorir){
   return k + '</Document></kml>';
 }
 
+// CSV simples (vírgula, com Latitude/Longitude) — o Google Meus Mapas importa direto
+function buildMapCsv(pts){
+  const q = v => '"' + String(v==null?'':v).replace(/"/g, '""') + '"';
+  const linhas = [['Nome','Latitude','Longitude','Praça','Circuito','Ocupação hoje (%)','Campanhas no ar','Distância do ponto de interesse']];
+  pts.forEach(p => linhas.push([
+    p.cod + (p.name ? ' — ' + p.name : ''), p.lat, p.lng, p.city, p.circuit, Math.round(p.pct*100),
+    p.camps.join(' | '), (p.near||[]).map(n => n.label + ': ' + Math.round(n.m) + ' m').join(' | ')
+  ]));
+  return '﻿' + linhas.map(l => l.map(q).join(',')).join('\r\n');
+}
+
+// Entrega o mapa: 'view' (janela), 'html', 'kml' ou 'csv'
+function mapDeliver(kind, pts, pois, colorir, say, aviso){
+  const d = new Date(), dateStr = `${String(d.getDate()).padStart(2,'0')}-${String(d.getMonth()+1).padStart(2,'0')}-${d.getFullYear()}`;
+  const nome = (pois && pois.length) ? 'estacoes_raio' : 'estacoes_mapa';
+  if(kind === 'kml'){
+    downloadBlob(buildMapKml(pts, colorir, pois), `${nome}_${dateStr}.kml`, 'application/vnd.google-earth.kml+xml;charset=utf-8;');
+    say(`✓ KML gerado com ${pts.length} estação(ões)${aviso}. Para abrir: Google Meus Mapas → Criar novo mapa → Importar, ou Google Earth → Arquivo → Abrir.`);
+  } else if(kind === 'csv'){
+    downloadBlob(buildMapCsv(pts), `${nome}_${dateStr}.csv`, 'text/csv;charset=utf-8;');
+    say(`✓ CSV gerado com ${pts.length} estação(ões)${aviso}. No Google Meus Mapas: Criar novo mapa → Importar → escolha o arquivo e marque Latitude e Longitude.`);
+  } else if(kind === 'html'){
+    downloadBlob(buildMapHtml(pts, colorir, pois), `${nome}_${dateStr}.html`, 'text/html;charset=utf-8;');
+    say(`✓ Mapa HTML gerado com ${pts.length} estação(ões)${aviso}.`);
+  } else {
+    document.getElementById('map-modal-title').textContent = `Mapa — ${pts.length} estaç${pts.length===1?'ão':'ões'}` + ((pois&&pois.length) ? ` · ${pois.length} ponto(s) de interesse` : '');
+    document.getElementById('map-frame').srcdoc = buildMapHtml(pts, colorir, pois);
+    document.getElementById('map-modal').classList.add('open');
+    MAP_LAST = {pts, pois, colorir};
+    say(`${pts.length} estação(ões) no mapa${aviso}.`);
+  }
+  if(kind !== 'view') MAP_LAST = {pts, pois, colorir};
+}
+let MAP_LAST = null;
+// botões HTML/KML/CSV do modal: repetem o último mapa aberto
+function mapModalDownload(kind){
+  if(!MAP_LAST) return;
+  mapDeliver(kind, MAP_LAST.pts, MAP_LAST.pois, MAP_LAST.colorir, ()=>{}, '');
+}
+
 function mapAction(kind){
   const out = document.getElementById('map-summary');
   const say = t => { if(out) out.textContent = t; };
   if(!MAPSEL.size){ say('⚠️ Marque ao menos uma estação.'); return; }
   const {pts, semCoord} = mapPoints();
   if(!pts.length){ say('⚠️ As estações marcadas não têm coordenada cadastrada.'); return; }
-  const colorir = document.getElementById('map-colorir').checked;
-  const d = new Date(), dateStr = `${String(d.getDate()).padStart(2,'0')}-${String(d.getMonth()+1).padStart(2,'0')}-${d.getFullYear()}`;
   const aviso = semCoord.length ? ` (${semCoord.length} sem coordenada ficaram de fora: ${semCoord.slice(0,5).join(', ')}${semCoord.length>5?'…':''})` : '';
-  if(kind === 'kml'){
-    downloadBlob(buildMapKml(pts, colorir), `estacoes_mapa_${dateStr}.kml`, 'application/vnd.google-earth.kml+xml;charset=utf-8;');
-    say(`✓ KML gerado com ${pts.length} estação(ões)${aviso}.`);
-  } else if(kind === 'html'){
-    downloadBlob(buildMapHtml(pts, colorir), `estacoes_mapa_${dateStr}.html`, 'text/html;charset=utf-8;');
-    say(`✓ Mapa HTML gerado com ${pts.length} estação(ões)${aviso}.`);
-  } else {
-    document.getElementById('map-modal-title').textContent = `Mapa de estações — ${pts.length} ponto${pts.length===1?'':'s'}`;
-    document.getElementById('map-frame').srcdoc = buildMapHtml(pts, colorir);
-    document.getElementById('map-modal').classList.add('open');
-    say(`${pts.length} estação(ões) no mapa${aviso}.`);
-  }
+  mapDeliver(kind, pts, [], document.getElementById('map-colorir').checked, say, aviso);
 }
 function closeMapPreview(){
   document.getElementById('map-modal').classList.remove('open');
   document.getElementById('map-frame').srcdoc = '';
 }
 document.addEventListener('keydown', e => { if(e.key === 'Escape') closeMapPreview(); });
+
+// ══ MAPA POR RAIO / ESTABELECIMENTOS ══
+// Cada linha: "Rótulo | endereço, nome do local, coordenadas (lat, lng) ou código de estação". O rótulo é opcional.
+let RAD = null;
+const radSleep = ms => new Promise(r => setTimeout(r, ms));
+function radParseLinhas(){
+  return (document.getElementById('rad-input').value || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean).map(l => {
+    const partes = l.split('|').map(p => p.trim());
+    return partes.length > 1 ? {label: partes[0], onde: partes.slice(1).join(' | ')} : {label: '', onde: partes[0]};
+  });
+}
+async function radGeocode(onde, dica){
+  const c = parseCoordString(onde);
+  if(c) return {lat:c.lat, lng:c.lng, addr:'Coordenadas informadas'};
+  const st = mapAllStations().find(s => s.cod.toLowerCase() === onde.toLowerCase());
+  if(st){ const p = mapStationPoint(st); if(p) return {lat:p.lat, lng:p.lng, addr:'Estação ' + st.cod + (st.name ? ' — ' + st.name : ''), cod:st.cod}; }
+  const q = onde + (dica ? ', ' + dica : '');
+  const r = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=br&accept-language=pt-BR&q=' + encodeURIComponent(q));
+  if(!r.ok) throw new Error('serviço de endereços indisponível (HTTP ' + r.status + ')');
+  const j = await r.json();
+  if(!j.length) return null;
+  return {lat:parseFloat(j[0].lat), lng:parseFloat(j[0].lon), addr:j[0].display_name};
+}
+async function radSearch(){
+  const status = document.getElementById('rad-status'), resumo = document.getElementById('rad-summary');
+  const linhas = radParseLinhas();
+  const raio = parseFloat(String(document.getElementById('rad-radius').value).replace(',', '.'));
+  if(!linhas.length){ resumo.textContent = '⚠️ Informe ao menos um ponto (um por linha).'; return; }
+  if(!(raio > 0)){ resumo.textContent = '⚠️ Informe o raio em km (ex: 1 ou 0,5).'; return; }
+  if(linhas.length > 40){ resumo.textContent = '⚠️ Máximo de 40 pontos por busca.'; return; }
+  const dica = document.getElementById('rad-city').value;
+  const btn = document.getElementById('rad-go'); btn.disabled = true;
+  const pois = [], falhas = [];
+  status.innerHTML = '';
+  for(let i = 0; i < linhas.length; i++){
+    const ln = linhas[i];
+    resumo.textContent = `🔄 Localizando ${i+1} de ${linhas.length}…`;
+    let g = null, erro = '';
+    try { g = await radGeocode(ln.onde, dica); } catch(e){ erro = e.message || String(e); }
+    const label = ln.label || (ln.onde.length > 40 ? ln.onde.slice(0, 40) + '…' : ln.onde);
+    if(g){
+      pois.push({label, addr:g.addr, lat:g.lat, lng:g.lng, raioKm:raio, n:0, cod:g.cod||''});
+      status.innerHTML += `<div style="color:var(--text)">✓ <b>${mapEsc(label)}</b> — <span style="color:var(--muted)">${mapEsc(g.addr)}</span></div>`;
+    } else {
+      falhas.push(label);
+      status.innerHTML += `<div style="color:#ed1847">✗ <b>${mapEsc(label)}</b> — ${mapEsc(erro || 'não encontrado (tente incluir rua, bairro e cidade, ou cole as coordenadas lat, lng)')}</div>`;
+    }
+    if(i < linhas.length - 1 && !parseCoordString(ln.onde)) await radSleep(1100);   // limite do serviço de endereços: 1 consulta/segundo
+  }
+  btn.disabled = false;
+  if(!pois.length){ RAD = null; resumo.textContent = '⚠️ Nenhum ponto foi localizado.'; return; }
+  // estações dentro do raio de qualquer ponto
+  const mapa = {};
+  mapAllStations().forEach(s => {
+    const p = mapStationPoint(s); if(!p) return;
+    pois.forEach(o => {
+      const m = haversineKm(o.lat, o.lng, p.lat, p.lng) * 1000;
+      if(m <= o.raioKm * 1000){
+        const q = mapa[p.cod] || (mapa[p.cod] = p);
+        q.near.push({label:o.label, m}); o.n++;
+      }
+    });
+  });
+  const pts = Object.values(mapa).sort((a, b) => Math.min(...a.near.map(n => n.m)) - Math.min(...b.near.map(n => n.m)));
+  pts.forEach(p => p.near.sort((a, b) => a.m - b.m));
+  RAD = {pts, pois};
+  const porPoi = pois.map(o => `${o.label}: ${o.n}`).join(' · ');
+  resumo.innerHTML = `<b>${pts.length}</b> estação(ões) a até ${String(raio).replace('.', ',')} km dos pontos localizados (${mapEsc(porPoi)})` + (falhas.length ? ` — não localizado(s): ${mapEsc(falhas.join(', '))}` : '') + '. Confira no mapa se cada ponto caiu no lugar certo.';
+}
+function radAction(kind){
+  const resumo = document.getElementById('rad-summary');
+  if(!RAD){ resumo.textContent = '⚠️ Clique em "Localizar e buscar estações" primeiro.'; return; }
+  if(!RAD.pts.length && kind !== 'view'){ resumo.textContent = '⚠️ Nenhuma estação dentro do raio: aumente o raio ou revise os pontos.'; return; }
+  mapDeliver(kind, RAD.pts, RAD.pois, document.getElementById('rad-colorir').checked, t => { /* mantém o resumo da busca */ }, '');
+}
 
 // ══ GEOLOCATION SEARCH ══
 let geoMode = 'coords';
