@@ -3052,14 +3052,15 @@ function fcItems(city, today){
   const seen = new Set(), projected = [];
   (CALENDAR_CAMPAIGNS[city] || []).forEach(c => {
     const ini = fcParse(c.inicio), fim = fcParse(c.fim);
-    if(!ini || !fim || !c.circ) return;
-    if(ini <= today) return;                       // quem já começou está nas abas das praças (exato)
-    const key = fcNorm(c.nome) + '|' + c.inicio + '|' + c.fim + '|' + JSON.stringify(c.circ);
+    if(!ini || !fim || (!c.circ && !c.estacoes)) return;
+    if(ini <= today) return;                       // quem já começou já está em ACTIVE_CAMPAIGNS (exato)
+    const key = fcNorm(c.nome) + '|' + c.inicio + '|' + c.fim + '|' + JSON.stringify(c.estacoes || c.circ);
     if(seen.has(key)) return;                      // linhas idênticas no BD_TX contam uma vez só
     seen.add(key);
     const same = byName[fcNorm(c.nome)] || [];
     if(same.some(x => x.fim >= ini)) return;       // mesma campanha já no ar (não duplica); renovação futura entra
-    projected.push({ nome:c.nome, ini, fim, kind:'projected', circ:c.circ, ins:FC_DEFAULT_INS });
+    // vinda do Notion: traz as estações exatas e as inserções reais; vinda do BD_TX: só o circuito (estimativa)
+    projected.push({ nome:c.nome, ini, fim, kind:'projected', circ:c.circ, estacoes:c.estacoes, exc:c.exc || {}, ins:(c.estacoes && c.ins > 0 ? c.ins : FC_DEFAULT_INS) });
   });
   return confirmed.concat(projected);
 }
@@ -3081,7 +3082,7 @@ function fcCompute(city, weeksN){
   // peso de cada item em cada estação: 1 = a estação está na campanha; fração = estimativa
   items.forEach(it => {
     const w = new Float64Array(nSt);
-    if(it.kind === 'confirmed'){
+    if(it.kind === 'confirmed' || it.estacoes){
       (it.estacoes || []).forEach(cod => {
         const i = idxByCod.get(cod);
         if(i !== undefined) w[i] = (it.exc && it.exc[cod]) ? it.exc[cod] / it.ins : 1;   // estação com inserções fora do padrão
@@ -3129,7 +3130,7 @@ function fcCompute(city, weeksN){
       const f = dk / nd;
       for(let s = 0; s < nSt; s++) if(it.w[s]) stLoad[s] += it.w[s] * it.ins * f;
       its.push({
-        nome:it.nome, kind:it.kind, ini:it.ini, fim:it.fim, nEff:it.nEff, ins:it.ins,
+        nome:it.nome, kind:it.kind, exato:!!it.estacoes, ini:it.ini, fim:it.fim, nEff:it.nEff, ins:it.ins,
         pp: it.nEff * it.ins * f / (nSt * cap),
         enters: it.ini >= first && it.ini <= we, ends: it.fim >= first && it.fim <= we
       });
@@ -3192,13 +3193,31 @@ function buildForecast(){
 
 function fcRenderNote(){
   const el = document.getElementById('fc-note');
-  const hasProj = Object.values(CALENDAR_CAMPAIGNS || {}).some(a => (a || []).some(c => c.circ));
+  const hasProj = Object.values(CALENDAR_CAMPAIGNS || {}).some(a => (a || []).some(c => c.circ || c.estacoes));
   const legacy = !FC_STATE.v1 && !hasProj;
-  let html = `<p><b>Como é calculado:</b> campanhas que já estão no ar entram com as inserções reais de cada estação; campanhas agendadas (aba BD_TX) entram estimadas — estações do circuito × ${FC_DEFAULT_INS} inserções/dia, divididas igualmente. Ocupação = inserções ÷ capacidade (${FC_CAP_DEFAULT.toLocaleString('pt-BR')}/dia por estação).</p>`;
-  if(legacy){
-    html += `<p><b>⚠ Atualize o Apps Script (v17):</b> enquanto ele não for atualizado, a previsão considera só as campanhas que já estão no ar — as agendadas ainda não chegam ao painel.</p>`;
+  const F = window.__FONTE;
+  const doNotion = !!(F && F.fonte === 'notion');
+  const agendadas = doNotion
+    ? 'campanhas agendadas entram com as estações e as inserções cadastradas no Notion'
+    : `campanhas agendadas (aba BD_TX) entram estimadas — estações do circuito × ${FC_DEFAULT_INS} inserções/dia, divididas igualmente`;
+  let html = `<p><b>Como é calculado:</b> campanhas que já estão no ar entram com as inserções reais de cada estação; ${agendadas}. Ocupação = inserções ÷ capacidade (${FC_CAP_DEFAULT.toLocaleString('pt-BR')}/dia por estação).</p>`;
+  let warn = legacy;
+  if(F){
+    if(doNotion){
+      html += `<p>✅ <b>Fonte das campanhas: Notion</b> (atualiza sozinho, em até 5 min).</p>`;
+    } else {
+      warn = true;
+      html += `<p><b>⚠ Fonte das campanhas: planilha.</b> O Notion não respondeu${F.info && F.info.motivo ? ': ' + fcEsc(F.info.motivo) : ''}.</p>`;
+    }
+    const av = (F.avisos || []).filter(a => /^(Notion|[^:]+: (o Notion|estações|ocupação))/.test(a));
+    if(av.length){
+      html += `<details><summary>${av.length} aviso(s) sobre os dados do Notion</summary><ul style="margin:6px 0 0 18px">${av.map(a => `<li>${fcEsc(a)}</li>`).join('')}</ul></details>`;
+    }
   }
-  el.classList.toggle('warn', legacy);
+  if(legacy){
+    html += `<p><b>⚠ Atualize o Apps Script (v18):</b> enquanto ele não for atualizado, a previsão considera só as campanhas que já estão no ar — as agendadas ainda não chegam ao painel.</p>`;
+  }
+  el.classList.toggle('warn', warn);
   el.innerHTML = html;
 }
 
@@ -3322,7 +3341,7 @@ function fcRenderDetail(){
   const camps = w.items.length ? w.items.map(it => {
     const tag = it.kind === 'confirmed' ? '<span class="fc-tag on">NO AR</span>' : '<span class="fc-tag sch">AGENDADA</span>';
     const flow = (it.enters ? '<span class="fc-tag in">ENTRA</span>' : '') + (it.ends ? '<span class="fc-tag out">ENCERRA</span>' : '');
-    const est = it.kind === 'confirmed' ? it.nEff + ' estações' : '≈ ' + Math.round(it.nEff) + ' estações (estimado)';
+    const est = (it.kind === 'confirmed' || it.exato) ? (Math.round(it.nEff * 10) / 10) + ' estações' : '≈ ' + Math.round(it.nEff) + ' estações (estimado)';
     return `<div class="fc-camp"><div class="fc-camp-main">
         <div class="fc-camp-name" title="${fcEsc(it.nome)}">${fcEsc(it.nome)}</div>
         <div class="fc-camp-meta">${fcDM(it.ini)} a ${fcDM(it.fim)} · ${est} ${tag}${flow}</div></div>
@@ -3711,6 +3730,7 @@ function applySheetsPayload(d, opts){
   if(hasCalCamps) Object.assign(CALENDAR_CAMPAIGNS, d.campaignsCalendar);
   if(d.capacity) Object.assign(FC_CAPACITY, d.capacity);
   FC_STATE.v1 = !!d.forecastV;
+  window.__FONTE = d.fonteCampanhas ? { fonte:d.fonteCampanhas, info:d.notionInfo || {}, avisos:d.avisos || [] } : null;
 
   if(!fromCache){
     const changes = [];
@@ -4320,9 +4340,10 @@ function updateSyncIndicator(){
     const mm = String(d.getMinutes()).padStart(2,'0');
     el.textContent = `🔄 ${hh}:${mm}`;
     const gerado = geradoEm ? `\nDados calculados às ${new Date(geradoEm).toLocaleTimeString('pt-BR')}` : '';
+    const fonteTxt = window.__FONTE ? `\nCampanhas: ${window.__FONTE.fonte === 'notion' ? 'Notion' : 'planilha (Notion indisponível)'}` : '';
     el.title = (changes && changes.length
       ? `Última sincronização: ${d.toLocaleString('pt-BR')}\nMudanças: ${changes.join(', ')}`
-      : `Última sincronização: ${d.toLocaleString('pt-BR')}`) + gerado;
+      : `Última sincronização: ${d.toLocaleString('pt-BR')}`) + gerado + fonteTxt;
   }catch(e){}
 }
 
