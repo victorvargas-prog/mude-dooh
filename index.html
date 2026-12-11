@@ -3204,12 +3204,13 @@ function fcRenderNote(){
   let warn = legacy;
   if(F){
     if(doNotion){
-      html += `<p>✅ <b>Fonte das campanhas: Notion</b> (atualiza sozinho, em até 5 min).</p>`;
+      const fixas = (F.info && F.info.planilhaFixa) || [];
+      html += `<p>✅ <b>Fonte das campanhas: Notion</b> (atualiza sozinho, em até 5 min; campanhas que só existem na planilha também contam e ficam listadas nos avisos)${fixas.length ? ` — exceto ${fixas.map(fcEsc).join(' e ')}, que seguem a planilha (agendadas estimadas pela aba BD_TX)` : ''}.</p>`;
     } else {
       warn = true;
       html += `<p><b>⚠ Fonte das campanhas: planilha.</b> O Notion não respondeu${F.info && F.info.motivo ? ': ' + fcEsc(F.info.motivo) : ''}.</p>`;
     }
-    const av = (F.avisos || []).filter(a => /^(Notion|[^:]+: (o Notion|estações|ocupação))/.test(a));
+    const av = (F.avisos || []).filter(a => /^(Notion|[^:]+: (o Notion|estações|ocupação|campanha))/.test(a));
     if(av.length){
       html += `<details><summary>${av.length} aviso(s) sobre os dados do Notion</summary><ul style="margin:6px 0 0 18px">${av.map(a => `<li>${fcEsc(a)}</li>`).join('')}</ul></details>`;
     }
