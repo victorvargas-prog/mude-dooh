@@ -4119,15 +4119,16 @@ function __mapRender(pts, colorir, LV, geradoEm, pois){
     L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {maxZoom:19, attribution:'Tiles &copy; Esri'}),
     L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {maxZoom:19})
   ]);
-  var osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19, attribution:'&copy; OpenStreetMap'});
+  var esriTopo = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}', {maxZoom:19, attribution:'Tiles &copy; Esri'});
+  var esriCinza = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', {maxZoom:19, maxNativeZoom:16, attribution:'Tiles &copy; Esri'});
   esriRua.addTo(map);
-  // se o mapa base não carregar (rede/política), troca sozinho pelo OpenStreetMap
+  // se o mapa base não carregar, troca sozinho pelo topográfico
   var erros = 0, trocou = false;
   esriRua.on('tileerror', function(){
     erros++;
-    if(erros >= 4 && !trocou){ trocou = true; map.removeLayer(esriRua); osm.addTo(map); }
+    if(erros >= 4 && !trocou){ trocou = true; map.removeLayer(esriRua); esriTopo.addTo(map); }
   });
-  L.control.layers({'Mapa (ruas)':esriRua, 'Satélite':esriSat, 'OpenStreetMap':osm}, null, {position:'topleft'}).addTo(map);
+  L.control.layers({'Mapa (ruas)':esriRua, 'Cinza claro':esriCinza, 'Topográfico':esriTopo, 'Satélite':esriSat}, null, {position:'topleft'}).addTo(map);
 
   function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
   function lvl(p){ return p>1 ? 'over' : p>=0.85 ? 'high' : p>=0.6 ? 'ok' : 'low'; }
