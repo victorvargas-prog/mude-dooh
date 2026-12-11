@@ -546,6 +546,27 @@ body.light .date-input-dark::-webkit-calendar-picker-indicator {
 .export-station-list input { width: 14px; height: 14px; accent-color: var(--red); cursor: pointer; }
 .export-station-empty { font-size: 12px; color: var(--muted); padding: 8px 0; }
 
+
+/* ── MAPA DE ESTAÇÕES ── */
+.map-pick-bar { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:8px; }
+.map-pick-bar select, .map-pick-bar input[type="text"] {
+  padding:9px 12px; border-radius:8px; background:var(--surface2); border:1px solid var(--border);
+  color:var(--text); font-size:12px; font-family:'Inter',sans-serif;
+}
+.map-pick-bar input[type="text"] { flex:1; min-width:140px; }
+.map-mini-btn {
+  padding:7px 12px; border-radius:8px; cursor:pointer; background:var(--surface2); border:1px solid var(--border);
+  color:var(--text); font-size:11px; font-weight:600; font-family:'Inter',sans-serif; transition:all .15s;
+}
+.map-mini-btn:hover { border-color:var(--red); }
+.map-actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:14px; align-items:center; }
+#map-summary { font-size:12px; color:var(--muted); margin-top:10px; }
+#map-modal { display:none; position:fixed; inset:0; z-index:9999; background:rgba(0,0,0,.72); padding:3vh 3vw; }
+#map-modal.open { display:flex; flex-direction:column; }
+#map-modal .map-modal-head { display:flex; gap:8px; align-items:center; background:var(--surface); border:1px solid var(--border); border-radius:12px 12px 0 0; padding:10px 14px; flex-wrap:wrap; }
+#map-modal .map-modal-title { font-weight:700; font-size:13px; margin-right:auto; color:var(--text); }
+#map-modal iframe { flex:1; width:100%; border:0; border-radius:0 0 12px 12px; background:#fff; }
+
 /* ── GEOLOCATION SEARCH ── */
 .geo-mode-tabs { display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
 .geo-mode-tab {
@@ -1414,6 +1435,37 @@ footer{text-align:center;padding:24px;color:var(--muted);font-size:11px;border-t
   </div>
 
   <div class="export-card" style="margin-bottom:20px">
+    <div class="export-icon">🗺️</div>
+    <h3>Mapa de Estações</h3>
+    <p style="font-size:12px;color:var(--muted);margin-bottom:14px">Marque as estações (de uma ou várias praças) e receba um mapa com cada ponto na coordenada exata, com ocupação de hoje e campanhas no ar em cada estação.</p>
+    <div class="map-pick-bar">
+      <select id="map-city" onchange="renderMapPicker()">
+        <option value="">Todas as praças</option>
+        <option value="Rio de Janeiro">Rio de Janeiro</option>
+        <option value="Recife">Recife</option>
+        <option value="Brasília">Brasília</option>
+        <option value="Florianópolis">Florianópolis</option>
+        <option value="Fortaleza">Fortaleza</option>
+        <option value="João Pessoa">João Pessoa</option>
+        <option value="Goiânia">Goiânia</option>
+      </select>
+      <input type="text" id="map-search" placeholder="Buscar por código ou nome (ex: Boa Viagem)" oninput="renderMapPicker()">
+      <button class="map-mini-btn" onclick="mapSelectVisible(true)">Marcar visíveis</button>
+      <button class="map-mini-btn" onclick="mapSelectVisible(false)">Desmarcar visíveis</button>
+      <button class="map-mini-btn" onclick="mapClearSelection()">Limpar tudo</button>
+    </div>
+    <div id="map-station-list" class="export-station-list"></div>
+    <div style="font-size:12px;margin-top:8px"><strong id="map-count">0 estações selecionadas</strong></div>
+    <label class="export-check" style="margin-top:8px"><input type="checkbox" id="map-colorir" checked> <span>Colorir os pontos pela ocupação de hoje (vermelho &gt;100%, laranja 85–100%, verde 60–85%, cinza &lt;60%)</span></label>
+    <div class="map-actions">
+      <button class="export-generate-btn" onclick="mapAction('view')">🗺️ Ver mapa</button>
+      <button class="map-mini-btn" onclick="mapAction('html')">⬇ Mapa (HTML)</button>
+      <button class="map-mini-btn" onclick="mapAction('kml')">⬇ KML (Google Earth / Meus Mapas)</button>
+    </div>
+    <div id="map-summary">O HTML abre em qualquer navegador (precisa de internet para carregar o mapa). O KML você importa no Google Meus Mapas ou no Google Earth.</div>
+  </div>
+
+  <div class="export-card" style="margin-bottom:20px">
     <div class="export-icon">🏢</div>
     <h3>Clientes por Praça</h3>
     <p style="font-size:12px;color:var(--muted);margin-bottom:14px">Lista os clientes (anunciantes) que estão ou estarão veiculando em cada cidade no dia escolhido (ou dentro de um intervalo) — campanhas já encerradas antes dessa data não entram.</p>
@@ -1464,6 +1516,17 @@ footer{text-align:center;padding:24px;color:var(--muted);font-size:11px;border-t
     <div id="export-summary">Preencha uma das seções acima e clique em exportar — o botão identifica automaticamente o que exportar (estação, cliente por praça ou exportação geral).</div>
     <button class="export-generate-btn" onclick="generateExport()">⬇️ Gerar Exportação</button>
   </div>
+</div>
+
+<!-- ══ MODAL MAPA DE ESTAÇÕES ══ -->
+<div id="map-modal">
+  <div class="map-modal-head">
+    <span class="map-modal-title" id="map-modal-title">Mapa de estações</span>
+    <button class="map-mini-btn" onclick="mapAction('html')">⬇ HTML</button>
+    <button class="map-mini-btn" onclick="mapAction('kml')">⬇ KML</button>
+    <button class="map-mini-btn" onclick="closeMapPreview()">✕ Fechar</button>
+  </div>
+  <iframe id="map-frame" title="Mapa de estações"></iframe>
 </div>
 
 <!-- ══ MOBILE BOTTOM NAV ══ -->
@@ -3402,6 +3465,7 @@ function showPage(id,el){
   if(id==='circuits') buildCircuits();
   if(id==='clients') buildAdvertiserRanking();
   if(id==='forecast') buildForecast();
+  if(id==='export') renderMapPicker();
 }
 
 
@@ -3958,6 +4022,162 @@ function syncSelectAllStations(){
   const allCheckbox = document.getElementById('exp-station-all');
   if(allCheckbox) allCheckbox.checked = all.length === checked.length;
 }
+
+// ══ MAPA DE ESTAÇÕES ══
+const MAPSEL = new Set();
+const MAP_LV = {
+  over:{c:'#ed1847', t:'Acima de 100%'}, high:{c:'#f59e0b', t:'85–100%'},
+  ok:{c:'#22c55e', t:'60–85%'},          low:{c:'#64748b', t:'Abaixo de 60%'}
+};
+function mapEsc(s){ return String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function mapAllStations(){
+  const out = [];
+  Object.keys(DATA).forEach(city => (DATA[city].stations||[]).forEach(s => out.push(Object.assign({city}, s))));
+  return out;
+}
+function mapVisibleStations(){
+  const city = document.getElementById('map-city').value;
+  const q = (document.getElementById('map-search').value||'').trim().toLowerCase();
+  return mapAllStations().filter(s => (!city || s.city===city) && (!q || (s.cod+' '+(s.name||'')).toLowerCase().includes(q)));
+}
+function renderMapPicker(){
+  const box = document.getElementById('map-station-list');
+  if(!box) return;
+  const rows = mapVisibleStations();
+  box.innerHTML = rows.length
+    ? rows.map(s => `<label title="${mapEsc(s.name||'')}"><input type="checkbox" value="${mapEsc(s.cod)}" ${MAPSEL.has(s.cod)?'checked':''} onchange="toggleMapStation(this)"> <span>${mapEsc(s.cod)}${s.name?' · '+mapEsc(s.name):''}</span></label>`).join('')
+    : '<div class="export-station-empty">Nenhuma estação encontrada.</div>';
+  updateMapCount();
+}
+function toggleMapStation(cb){ if(cb.checked) MAPSEL.add(cb.value); else MAPSEL.delete(cb.value); updateMapCount(); }
+function mapSelectVisible(on){ mapVisibleStations().forEach(s => on ? MAPSEL.add(s.cod) : MAPSEL.delete(s.cod)); renderMapPicker(); }
+function mapClearSelection(){ MAPSEL.clear(); renderMapPicker(); }
+function updateMapCount(){
+  const el = document.getElementById('map-count');
+  if(el) el.textContent = MAPSEL.size + (MAPSEL.size===1 ? ' estação selecionada' : ' estações selecionadas');
+}
+
+function mapPoints(){
+  const pts = [], semCoord = [];
+  mapAllStations().forEach(s => {
+    if(!MAPSEL.has(s.cod)) return;
+    const lat = parseFloat(s.lat), lng = parseFloat(s.lng);
+    if(!isFinite(lat) || !isFinite(lng) || (!lat && !lng)){ semCoord.push(s.cod); return; }
+    const camps = (ACTIVE_CAMPAIGNS[s.city]||[])
+      .filter(c => Array.isArray(c.estacoes) && c.estacoes.includes(s.cod))
+      .map(c => { const cl = extractClient(c.nome); return (cl ? cl+' — ' : '') + (cleanName(c.nome) || c.nome); });
+    pts.push({cod:s.cod, name:s.name||'', city:s.city, circuit:s.circuit||'', lat, lng, pct:+s.pct||0, camps});
+  });
+  return {pts, semCoord};
+}
+
+// Roda DENTRO do arquivo do mapa (por isso é autossuficiente: só usa Leaflet)
+function __mapRender(pts, colorir, LV, geradoEm){
+  var map = L.map('map');
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19, attribution:'&copy; OpenStreetMap'}).addTo(map);
+  function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  function lvl(p){ return p>1 ? 'over' : p>=0.85 ? 'high' : p>=0.6 ? 'ok' : 'low'; }
+  var bounds = [], marks = [];
+  pts.forEach(function(p){
+    var col = colorir ? LV[lvl(p.pct)].c : '#ed1847';
+    var m = L.circleMarker([p.lat, p.lng], {radius:9, color:'#ffffff', weight:2, fillColor:col, fillOpacity:0.95}).addTo(map);
+    var h = '<b>'+esc(p.cod)+'</b><br>'+esc(p.name)+'<br><span style="color:#666">'+esc(p.city)+(p.circuit?' · '+esc(p.circuit):'')+'</span><br>Ocupação hoje: <b>'+Math.round(p.pct*100)+'%</b>';
+    if(p.camps.length){
+      h += '<ul style="margin:6px 0 0;padding-left:16px">' + p.camps.slice(0,10).map(function(c){ return '<li>'+esc(c)+'</li>'; }).join('') + (p.camps.length>10 ? '<li>… +'+(p.camps.length-10)+'</li>' : '') + '</ul>';
+    } else { h += '<br><i style="color:#888">Sem campanha no ar</i>'; }
+    h += '<br><a target="_blank" rel="noopener" href="https://www.google.com/maps?q='+p.lat+','+p.lng+'">Abrir no Google Maps</a>';
+    m.bindPopup(h);
+    marks.push({m:m, cod:p.cod});
+    bounds.push([p.lat, p.lng]);
+  });
+  // código ao lado do ponto: só aparece fixo quando dá zoom (senão os rótulos se sobrepõem); no zoom aberto, ao passar o mouse
+  function rotulos(){
+    var fixo = map.getZoom() >= 15 && marks.length <= 80;
+    marks.forEach(function(k){ k.m.unbindTooltip(); k.m.bindTooltip(k.cod, {permanent: fixo, direction:'top', offset:[0,-8]}); });
+  }
+  map.on('zoomend', rotulos);
+  if(bounds.length === 1) map.setView(bounds[0], 16); else map.fitBounds(bounds, {padding:[50,50]});
+  rotulos();
+  var info = L.control({position:'topright'});
+  info.onAdd = function(){
+    var d = L.DomUtil.create('div');
+    d.style.cssText = 'background:#fff;padding:8px 12px;border-radius:8px;box-shadow:0 1px 6px rgba(0,0,0,.3);font:12px Arial,sans-serif';
+    d.innerHTML = '<b>Mude — Estações</b><br>'+pts.length+' ponto'+(pts.length===1?'':'s')+'<br><span style="color:#777">'+esc(geradoEm)+'</span>';
+    return d;
+  };
+  info.addTo(map);
+  if(colorir){
+    var leg = L.control({position:'bottomleft'});
+    leg.onAdd = function(){
+      var d = L.DomUtil.create('div');
+      d.style.cssText = 'background:#fff;padding:8px 12px;border-radius:8px;box-shadow:0 1px 6px rgba(0,0,0,.3);font:12px Arial,sans-serif;line-height:1.7';
+      d.innerHTML = '<b>Ocupação hoje</b><br>' + ['over','high','ok','low'].map(function(k){ return '<span style="display:inline-block;width:11px;height:11px;border-radius:50%;background:'+LV[k].c+';margin-right:6px"></span>'+LV[k].t; }).join('<br>');
+      return d;
+    };
+    leg.addTo(map);
+  }
+}
+
+function buildMapHtml(pts, colorir){
+  const dados = JSON.stringify(pts).replace(/</g, '\\u003c');
+  const geradoEm = new Date().toLocaleString('pt-BR');
+  return '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mapa de estações — Mude</title>'
+    + '<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">'
+    + '<style>html,body{height:100%;margin:0}#map{height:100%}</style></head><body><div id="map"></div>'
+    + '<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"><\/script>'
+    + '<script>(' + __mapRender.toString() + ')(' + dados + ',' + (colorir ? 'true' : 'false') + ',' + JSON.stringify(MAP_LV) + ',' + JSON.stringify(geradoEm) + ');<\/script>'
+    + '</body></html>';
+}
+
+function buildMapKml(pts, colorir){
+  const x = s => String(s==null?'':s).replace(/[<>&"']/g, c => ({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&apos;'}[c]));
+  const lvl = p => p>1 ? 'over' : p>=0.85 ? 'high' : p>=0.6 ? 'ok' : 'low';
+  const icon = {over:'red', high:'ylw', ok:'grn', low:'wht'};
+  let k = '<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>Mude — Estações</name>\n';
+  Object.keys(icon).forEach(id => {
+    k += `<Style id="s_${id}"><IconStyle><Icon><href>https://maps.google.com/mapfiles/kml/paddle/${colorir ? icon[id] : 'red'}-circle.png</href></Icon></IconStyle></Style>\n`;
+  });
+  const porCidade = {};
+  pts.forEach(p => (porCidade[p.city] = porCidade[p.city] || []).push(p));
+  Object.keys(porCidade).forEach(city => {
+    k += `<Folder><name>${x(city)}</name>\n`;
+    porCidade[city].forEach(p => {
+      let d = `<b>${x(p.cod)}</b> — ${x(p.name)}<br>${x(p.city)}${p.circuit ? ' · ' + x(p.circuit) : ''}<br>Ocupação hoje: <b>${Math.round(p.pct*100)}%</b>`;
+      d += p.camps.length ? '<ul>' + p.camps.map(c => '<li>' + x(c) + '</li>').join('') + '</ul>' : '<br><i>Sem campanha no ar</i>';
+      k += `<Placemark><name>${x(p.cod)}${p.name ? ' — ' + x(p.name) : ''}</name><description><![CDATA[${d.replace(/\]\]>/g, ']]&gt;')}]]></description><styleUrl>#s_${lvl(p.pct)}</styleUrl><Point><coordinates>${p.lng},${p.lat},0</coordinates></Point></Placemark>\n`;
+    });
+    k += '</Folder>\n';
+  });
+  return k + '</Document></kml>';
+}
+
+function mapAction(kind){
+  const out = document.getElementById('map-summary');
+  const say = t => { if(out) out.textContent = t; };
+  if(!MAPSEL.size){ say('⚠️ Marque ao menos uma estação.'); return; }
+  const {pts, semCoord} = mapPoints();
+  if(!pts.length){ say('⚠️ As estações marcadas não têm coordenada cadastrada.'); return; }
+  const colorir = document.getElementById('map-colorir').checked;
+  const d = new Date(), dateStr = `${String(d.getDate()).padStart(2,'0')}-${String(d.getMonth()+1).padStart(2,'0')}-${d.getFullYear()}`;
+  const aviso = semCoord.length ? ` (${semCoord.length} sem coordenada ficaram de fora: ${semCoord.slice(0,5).join(', ')}${semCoord.length>5?'…':''})` : '';
+  if(kind === 'kml'){
+    downloadBlob(buildMapKml(pts, colorir), `estacoes_mapa_${dateStr}.kml`, 'application/vnd.google-earth.kml+xml;charset=utf-8;');
+    say(`✓ KML gerado com ${pts.length} estação(ões)${aviso}.`);
+  } else if(kind === 'html'){
+    downloadBlob(buildMapHtml(pts, colorir), `estacoes_mapa_${dateStr}.html`, 'text/html;charset=utf-8;');
+    say(`✓ Mapa HTML gerado com ${pts.length} estação(ões)${aviso}.`);
+  } else {
+    document.getElementById('map-modal-title').textContent = `Mapa de estações — ${pts.length} ponto${pts.length===1?'':'s'}`;
+    document.getElementById('map-frame').srcdoc = buildMapHtml(pts, colorir);
+    document.getElementById('map-modal').classList.add('open');
+    say(`${pts.length} estação(ões) no mapa${aviso}.`);
+  }
+}
+function closeMapPreview(){
+  document.getElementById('map-modal').classList.remove('open');
+  document.getElementById('map-frame').srcdoc = '';
+}
+document.addEventListener('keydown', e => { if(e.key === 'Escape') closeMapPreview(); });
 
 // ══ GEOLOCATION SEARCH ══
 let geoMode = 'coords';
