@@ -46,6 +46,8 @@ window.fetchSheetsData = function(fresh){
   --red:#ed1847; --red-glow:rgba(237,24,71,0.15);
   --white:#ffffff; --bg:#0d0d0d; --surface:#161616; --surface2:#1e1e1e;
   --border:rgba(255,255,255,0.07); --text:#f0f0f0; --muted:#666;
+  /* classes de receita (paleta categórica validada no escuro; 0 = "A classificar") */
+  --cls0:#55555c; --cls1:#338ced; --cls2:#e76624; --cls3:#00a888; --cls4:#d28e05; --cls5:#e24d8b; --cls6:#0aac23; --cls7:#9887ef;
 }
 *{box-sizing:border-box;margin:0;padding:0;}
 body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;font-size:14px;}
@@ -320,11 +322,47 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-h
 
 }
 
+/* ── CLASSES DE RECEITA ── */
+.cls-bar{display:flex;gap:2px;height:12px;background:var(--surface2);border-radius:6px;overflow:hidden;min-width:120px}
+.cls-bar.sm{height:5px;border-radius:3px;margin-top:6px;min-width:0}
+.cls-seg{display:block;height:100%;min-width:2px;flex:0 1 auto;border-radius:2px}
+.cls-seg.c1,.cls-dot.c1,.cls-badge i.c1{background:var(--cls1)} .cls-seg.c2,.cls-dot.c2,.cls-badge i.c2{background:var(--cls2)}
+.cls-seg.c3,.cls-dot.c3,.cls-badge i.c3{background:var(--cls3)} .cls-seg.c4,.cls-dot.c4,.cls-badge i.c4{background:var(--cls4)}
+.cls-seg.c5,.cls-dot.c5,.cls-badge i.c5{background:var(--cls5)} .cls-seg.c6,.cls-dot.c6,.cls-badge i.c6{background:var(--cls6)}
+.cls-seg.c7,.cls-dot.c7,.cls-badge i.c7{background:var(--cls7)}
+.cls-seg.c0,.cls-dot.c0,.cls-badge i.c0{background-color:var(--cls0);background-image:repeating-linear-gradient(135deg,transparent 0 3px,rgba(255,255,255,.35) 3px 5px)}
+body.light .cls-seg.c0,body.light .cls-dot.c0,body.light .cls-badge i.c0{background-image:repeating-linear-gradient(135deg,transparent 0 3px,rgba(0,0,0,.22) 3px 5px)}
+.cls-dot{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px;flex:0 0 auto}
+.cls-legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:11px;color:var(--text);margin:10px 0 14px}
+.cls-legend span{display:inline-flex;align-items:center}
+.cls-badge{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:20px;font-size:10px;font-weight:700;background:var(--surface2);color:var(--text);white-space:nowrap}
+.cls-badge i{display:inline-block;width:8px;height:8px;border-radius:2px}
+.cls-sub{font-size:10px;color:var(--muted);margin-top:3px}
+.exec-chip{display:inline-block;font-size:11px;font-weight:600;color:var(--text);line-height:1.35}
+.exec-none{color:var(--muted)}
+.cls-note{font-size:11px;color:var(--muted);background:var(--surface2);border-radius:8px;padding:8px 12px;margin:8px 0 4px;line-height:1.5}
+.cls-tbl{width:100%;border-collapse:collapse;font-size:12px}
+.cls-tbl th{font-size:10px;font-weight:600;color:var(--muted);text-align:right;padding:6px 8px;white-space:nowrap;border-bottom:1px solid var(--border)}
+.cls-tbl th:first-child,.cls-tbl th.cls-th-bar{text-align:left}
+.cls-tbl td{padding:9px 8px;border-bottom:1px solid var(--border);text-align:right;font-variant-numeric:tabular-nums;color:var(--text)}
+.cls-tbl td:first-child{text-align:left;white-space:nowrap;font-weight:600}
+.cls-tbl td.cls-td-bar{text-align:left;min-width:180px;width:30%}
+.cls-tbl td.z{color:var(--muted)}
+.cls-tbl tr.cls-total td{border-top:1px solid var(--border);font-weight:700}
+.cls-st-strip{display:flex;align-items:center;gap:10px;margin-left:auto;min-width:200px;max-width:340px;flex:1}
+.cls-mix-row{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:11px;color:var(--text);margin:8px 0 12px}
+.cls-mix-row span{display:inline-flex;align-items:center}
+.cls-credit{font-size:10px;color:var(--muted);margin-top:3px}
+#cls-tip{position:fixed;z-index:99999;pointer-events:none;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:8px 10px;font-size:11px;line-height:1.5;box-shadow:0 6px 24px rgba(0,0,0,.35);white-space:pre-line;max-width:280px;display:none}
+.camps-class{display:flex;align-items:center;gap:8px;margin:0 0 14px;font-size:11px;color:var(--muted)}
+.camps-class select{background:var(--surface2);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:6px 10px;font-size:11px;font-family:inherit}
+
 /* ── LIGHT MODE ── */
 body.light {
   --red:#ed1847; --red-glow:rgba(237,24,71,0.12);
   --white:#111111; --bg:#f4f4f5; --surface:#ffffff; --surface2:#e8e8ea;
   --border:rgba(0,0,0,0.08); --text:#111111; --muted:#777;
+  --cls0:#b9b9c1; --cls1:#257de0; --cls2:#f47230; --cls3:#00b894; --cls4:#f2a600; --cls5:#ee7fac; --cls6:#008a17; --cls7:#6a4ce2;
 }
 body.light nav { box-shadow: 0 1px 0 rgba(0,0,0,0.08); }
 body.light .kpi-card,body.light .card,body.light .table-card,
@@ -1206,6 +1244,13 @@ footer{text-align:center;padding:24px;color:var(--muted);font-size:11px;border-t
       <canvas id="occ-donut" width="240" height="240" style="display:block;margin:0 auto"></canvas>
     </div>
   </div>
+  <div class="card" id="cls-card" style="margin-bottom:18px">
+    <h3>Ocupação por classe de receita</h3>
+    <p>Quanto da ocupação de hoje veio de cada classe — em pontos percentuais da média das estações</p>
+    <div id="cls-note"></div>
+    <div class="cls-legend" id="cls-legend"></div>
+    <div style="overflow-x:auto"><table class="cls-tbl" id="cls-table"></table></div>
+  </div>
   <div class="table-card">
     <div class="table-hdr"><h3>Top 20 — Maior Ocupação</h3><span>Todas as cidades</span></div>
     <div style="overflow-x:auto"><table id="top-table"></table></div>
@@ -1304,9 +1349,16 @@ footer{text-align:center;padding:24px;color:var(--muted);font-size:11px;border-t
       <button class="sort-btn" onclick="setSort('inicio',this)">Início <span class="arr">↑</span></button>
       <button class="sort-btn" onclick="setSort('termino',this)">Término <span class="arr">↑</span></button>
       <button class="sort-btn" onclick="setSort('nome',this)">A – Z <span class="arr">↑</span></button>
-      <button class="sort-btn" onclick="setSort('tipo',this)">Tipo <span class="arr">↑</span></button>
+      <button class="sort-btn" onclick="setSort('tipo',this)">Classe <span class="arr">↑</span></button>
+      <button class="sort-btn" onclick="setSort('exec',this)">Executivo <span class="arr">↑</span></button>
       <button class="sort-btn" onclick="setSort('duracao',this)">Duração total <span class="arr">↑</span></button>
       <button class="sort-btn" onclick="setSort('faces',this)">Faces <span class="arr">↑</span></button>
+    </div>
+    <div class="camps-class">
+      <span>Classe de receita</span>
+      <select id="camp-class-filter" onchange="fCampClass(this.value)"></select>
+      <span id="camp-exec-wrap" style="margin-left:14px;display:none;align-items:center;gap:8px">Executivo
+        <select id="camp-exec-filter" onchange="fCampExec(this.value)"></select></span>
     </div>
     <div id="camp-content"></div>
   </div>
@@ -1627,6 +1679,7 @@ const STATION_FACES = {
 // Fallback: só aplica o mapa fixo se a estação ainda não tiver
 // um valor de faces vindo da planilha (via Apps Script)
 function applyStationFaces(){
+  CLASSMIX={};
   Object.values(DATA).forEach(d=>{
     d.stations.forEach(s=>{
       if(s.faces === undefined || s.faces === null){
@@ -1645,6 +1698,7 @@ const EXCLUDED_STATIONS = new Set([
 ]);
 
 function applyStationExclusions(){
+  CLASSMIX={};
   Object.values(DATA).forEach(d=>{
     d.stations = d.stations.filter(s => !EXCLUDED_STATIONS.has(s.cod));
   });
@@ -2142,6 +2196,177 @@ function extractClient(nome){const m=nome.match(/\[([^\]]+)\]/);return m?m[1]:''
 function cleanName(nome){return nome.replace(/\[.*?\]\s*/,'').trim();}
 
 // ══ PAGE: OVERVIEW ══
+// ══ CLASSES DE RECEITA (a partir de 01/01/2027) ══
+// A classe vem do Notion (campo "Classe" do [OOH]db) e chega em cada campanha como `classe`. Sem classe = "A classificar".
+const CLASSES_REC=[
+  {id:'avulsa',      cls:1, curto:'Avulsa',      nome:'Mídia Avulsa'},
+  {id:'pacote',      cls:2, curto:'Pacote',      nome:'Mídia Pacote Semestral ou Anual'},
+  {id:'patrocinio',  cls:3, curto:'Patrocínio',  nome:'Mídia atrelada à cota de Patrocínio/Evento'},
+  {id:'permuta',     cls:4, curto:'Permuta',     nome:'Mídia Permuta (por bem ou serviço)'},
+  {id:'equity',      cls:5, curto:'Equity',      nome:'Mídia Permuta por Equity'},
+  {id:'obrigatoria', cls:6, curto:'Obrigatória', nome:'Mídia Obrigatória'},
+  {id:'bonificada',  cls:7, curto:'Bonificada',  nome:'Mídia Bonificada'}
+];
+const CLASSE_NA={id:'', cls:0, curto:'A classificar', nome:'A classificar (campanha ainda sem classe no Notion)'};
+const CLS_BY_ID={}; CLASSES_REC.concat([CLASSE_NA]).forEach(c=>{CLS_BY_ID[c.id]=c;});
+const CLS_ORDER=CLASSES_REC.map(c=>c.id).concat(['']);
+function clsInfo(id){ return CLS_BY_ID[id||'']||CLASSE_NA; }
+function clsBadge(id){ const c=clsInfo(id); return `<span class="cls-badge" title="${mapEsc(c.nome)}"><i class="c${c.cls}"></i>${c.curto}</span>`; }
+function clsPP(v){ return v>0.00005 ? (v*100).toFixed(1) : '–'; }
+function clsMoney(v){ return (typeof v==='number') ? v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'}) : ''; }
+function clsCreditLine(c){
+  if(!c || (!c.credito && c.saldoAnterior==null && c.valorPi==null && c.saldoRemanescente==null)) return '';
+  const partes=[];
+  if(c.uso==='credito') partes.push('uso de crédito'); else if(c.uso==='simples') partes.push('uso simples');
+  if(c.credito) partes.push('crédito: '+mapEsc(c.credito));
+  if(c.saldoAnterior!=null || c.valorPi!=null || c.saldoRemanescente!=null)
+    partes.push(`saldo anterior ${clsMoney(c.saldoAnterior)||'—'} − este PI ${clsMoney(c.valorPi)||'—'} = saldo remanescente ${clsMoney(c.saldoRemanescente)||'—'}`);
+  return `<div class="cls-credit">${partes.join(' · ')}</div>`;
+}
+
+// Composição da ocupação de HOJE por classe: cada campanha no ar soma (inserções/dia ÷ capacidade) nas suas estações.
+// O que não for explicado por campanha (e o que não tem classe) cai em "A classificar", então a soma sempre fecha com a ocupação da estação.
+let CLASSMIX={};
+function classMix(city){
+  if(CLASSMIX[city]) return CLASSMIX[city];
+  const sts=(DATA[city]&&DATA[city].stations)||[];
+  const stSet=new Set(sts.map(s=>s.cod));
+  const cap=FC_CAPACITY[city]>0?FC_CAPACITY[city]:8640;
+  const today=fcToday();
+  const per={}, naTipo={};
+  (ACTIVE_CAMPAIGNS[city]||[]).forEach(c=>{
+    if(!Array.isArray(c.estacoes)) return;
+    const id=CLS_BY_ID[c.classe||'']?(c.classe||''):'';
+    let ins=c.ins>0?c.ins:FC_DEFAULT_INS, exc=c.exc||{};
+    if(Array.isArray(c.seg)&&c.seg.length){
+      const sg=c.seg.find(x=>{const a=fcParse(x.inicio),b=fcParse(x.fim);return a&&b&&a<=today&&today<=b;});
+      if(sg){ if(sg.ins>0) ins=sg.ins; exc=sg.exc||{}; }
+    }
+    c.estacoes.forEach(cod=>{
+      if(!stSet.has(cod)) return;
+      const v=(exc[cod]?exc[cod]:ins)/cap;
+      const o=per[cod]||(per[cod]={});
+      o[id]=(o[id]||0)+v;
+      if(!id){ const t=c.tipo||'sem tipo'; naTipo[t]=(naTipo[t]||0)+v; }
+    });
+  });
+  const st={}, sum={};
+  sts.forEach(s=>{
+    const parts=Object.assign({}, per[s.cod]||{});
+    const tot=Object.keys(parts).reduce((a,k)=>a+parts[k],0);
+    const res=s.pct-tot;
+    if(res>0.0005){ parts['']=(parts['']||0)+res; naTipo['sem detalhe de campanha']=(naTipo['sem detalhe de campanha']||0)+res; }
+    st[s.cod]=parts;
+    Object.keys(parts).forEach(k=>{ sum[k]=(sum[k]||0)+parts[k]; });
+  });
+  const n=sts.length||1;
+  const avg={}; Object.keys(sum).forEach(k=>{avg[k]=sum[k]/n;});
+  const naAvg={}; Object.keys(naTipo).forEach(k=>{naAvg[k]=naTipo[k]/n;});
+  return CLASSMIX[city]={st, avg, n:sts.length, naTipo:naAvg};
+}
+function cityHasClasses(city){ return (ACTIVE_CAMPAIGNS[city]||[]).some(c=>c.classe); }
+function clsTipText(parts,total,naTipo){
+  const linhas=[];
+  CLS_ORDER.forEach(id=>{
+    const v=parts[id]||0; if(v<=0.00005) return;
+    const ci=clsInfo(id);
+    linhas.push(`${ci.curto}: ${(v*100).toFixed(1)} pp (${total>0?(v/total*100).toFixed(0):0}% da ocupação)`);
+    if(!id && naTipo){ Object.keys(naTipo).sort((a,b)=>naTipo[b]-naTipo[a]).forEach(t=>{ if(naTipo[t]>0.00005) linhas.push(`   · ${t}: ${(naTipo[t]*100).toFixed(1)} pp`); }); }
+  });
+  return linhas.join('\n');
+}
+// Barra empilhada: largura total proporcional à ocupação (100% = estação cheia); passou de 100%, a barra enche e as fatias dividem o espaço.
+function clsBar(parts,total,small,naTipo){
+  const esc=Math.max(total,1);
+  const tipAll=clsTipText(parts,total,naTipo);
+  const segs=CLS_ORDER.map(id=>{
+    const v=parts[id]||0; if(v<=0.00005) return '';
+    const ci=clsInfo(id);
+    const tip=`${ci.nome}\n${(v*100).toFixed(1)} pp · ${total>0?(v/total*100).toFixed(0):0}% da ocupação`+(!id&&naTipo?'\n'+Object.keys(naTipo).sort((a,b)=>naTipo[b]-naTipo[a]).filter(t=>naTipo[t]>0.00005).map(t=>`· ${t}: ${(naTipo[t]*100).toFixed(1)} pp`).join('\n'):'');
+    return `<span class="cls-seg c${ci.cls}" style="width:${(v/esc*100).toFixed(2)}%" data-tip="${mapEsc(tip)}"></span>`;
+  }).join('');
+  return `<div class="cls-bar${small?' sm':''}" role="img" aria-label="${mapEsc(tipAll.replace(/\n/g,'; '))}">${segs}</div>`;
+}
+(function(){
+  let tip=null;
+  const get=()=>tip||(tip=(function(){const d=document.createElement('div');d.id='cls-tip';document.body.appendChild(d);return d;})());
+  document.addEventListener('mouseover',e=>{
+    const t=e.target&&e.target.closest?e.target.closest('[data-tip]'):null; const el=get();
+    if(!t){el.style.display='none';return;}
+    el.textContent=t.getAttribute('data-tip'); el.style.display='block';
+  });
+  document.addEventListener('mousemove',e=>{
+    const el=get(); if(el.style.display!=='block') return;
+    const w=el.offsetWidth,h=el.offsetHeight; let x=e.clientX+14,y=e.clientY+14;
+    if(x+w>window.innerWidth-8) x=e.clientX-w-14; if(y+h>window.innerHeight-8) y=e.clientY-h-14;
+    el.style.left=Math.max(8,x)+'px'; el.style.top=Math.max(8,y)+'px';
+  });
+})();
+
+function buildClassPanel(){
+  const tbl=document.getElementById('cls-table'); if(!tbl) return;
+  const entries=liveEntries();
+  // legenda
+  document.getElementById('cls-legend').innerHTML=CLASSES_REC.concat([CLASSE_NA]).map(c=>`<span title="${mapEsc(c.nome)}"><i class="cls-dot c${c.cls}"></i>${c.curto}</span>`).join('');
+  // aviso sobre o estado do campo no Notion
+  const info=(window.__FONTE&&window.__FONTE.info&&window.__FONTE.info.classes)||null;
+  const alguma=entries.some(([city])=>cityHasClasses(city));
+  let nota='';
+  if(!window.__FONTE || window.__FONTE.fonte!=='notion') nota='As classes vêm do Notion; hoje o painel está lendo só a planilha, então tudo aparece como "A classificar".';
+  else if(!alguma){
+    nota = (info && info.campo)
+      ? `O campo "${mapEsc(info.campo)}" já existe no Notion, mas nenhuma campanha no ar tem classe preenchida — tudo aparece como "A classificar". Passe o mouse sobre a faixa cinza para ver o tipo antigo (Venda, Bonificação…) de cada parte.`
+      : 'O campo de classe ainda não existe no [OOH]db do Notion (ou nenhum card o preenche): por enquanto tudo aparece como "A classificar". As 7 classes passam a aparecer aqui assim que os PIs com classe chegarem.';
+  } else if(info && info.noAr){
+    nota=`${info.comClasse} de ${info.noAr} campanhas no ar do Notion já têm classe; as demais aparecem como "A classificar".`;
+  }
+  document.getElementById('cls-note').innerHTML = nota ? `<div class="cls-note">${nota}</div>` : '';
+
+  const head=`<thead><tr><th>Cidade</th><th class="cls-th-bar">Composição</th><th>Ocupação</th>${CLASSES_REC.concat([CLASSE_NA]).map(c=>`<th title="${mapEsc(c.nome)}"><i class="cls-dot c${c.cls}"></i>${c.curto}</th>`).join('')}</tr></thead>`;
+  const rows=entries.map(([city,d])=>{
+    const m=classMix(city); const tot=CLS_ORDER.reduce((a,k)=>a+(m.avg[k]||0),0);
+    return `<tr><td>${city}</td>
+      <td class="cls-td-bar">${clsBar(m.avg,Math.max(tot,d.occ),false,m.naTipo)}</td>
+      <td>${fp(d.occ)}</td>
+      ${CLS_ORDER.map(k=>{const v=m.avg[k]||0; return `<td class="${v>0.00005?'':'z'}"${(!k&&v>0.00005)?` data-tip="${mapEsc(clsTipText({'':v},tot,m.naTipo))}"`:''}>${clsPP(v)}</td>`;}).join('')}</tr>`;
+  });
+  // média geral (todas as estações)
+  const sum={}; let nSt=0; const naT={};
+  entries.forEach(([city])=>{ const m=classMix(city); nSt+=m.n; Object.keys(m.avg).forEach(k=>{sum[k]=(sum[k]||0)+m.avg[k]*m.n;}); Object.keys(m.naTipo).forEach(k=>{naT[k]=(naT[k]||0)+m.naTipo[k]*m.n;}); });
+  const gAvg={}; Object.keys(sum).forEach(k=>{gAvg[k]=sum[k]/(nSt||1);});
+  const gNa={}; Object.keys(naT).forEach(k=>{gNa[k]=naT[k]/(nSt||1);});
+  const gTot=CLS_ORDER.reduce((a,k)=>a+(gAvg[k]||0),0);
+  rows.push(`<tr class="cls-total"><td>Média geral</td><td class="cls-td-bar">${clsBar(gAvg,Math.max(gTot,getGlobalOcc()),false,gNa)}</td><td>${fp(getGlobalOcc())}</td>${CLS_ORDER.map(k=>{const v=gAvg[k]||0; return `<td class="${v>0.00005?'':'z'}">${clsPP(v)}</td>`;}).join('')}</tr>`);
+  tbl.innerHTML=head+'<tbody>'+rows.join('')+'</tbody>';
+}
+
+// Filtro de classe na lista de campanhas
+let curCampClass='all';
+function buildClassFilter(){
+  const sel=document.getElementById('camp-class-filter'); if(!sel) return;
+  const cur=curCampClass;
+  sel.innerHTML=`<option value="all">Todas as classes</option>`+CLASSES_REC.map(c=>`<option value="${c.id}">${c.cls}. ${c.nome}</option>`).join('')+`<option value="__na">A classificar</option>`;
+  sel.value=cur;
+}
+function fCampClass(v){ curCampClass=v; renderCampaigns(); }
+// Executivo da campanha (campo "Executivo" do card no Notion; pode ter mais de um, separados por vírgula)
+let curCampExec='all';
+function execLista(k){ return String(k&&k.executivo||'').split(',').map(x=>x.trim()).filter(Boolean); }
+function execHtml(k){ const l=execLista(k); return l.length?`<span class="exec-chip" title="Executivo da campanha">${l.map(mapEsc).join(', ')}</span>`:`<span class="exec-none" title="Sem executivo no cadastro do cliente no Notion">—</span>`; }
+function buildExecFilter(){
+  const sel=document.getElementById('camp-exec-filter'); if(!sel) return;
+  const set=new Set(); let semExec=false;
+  Object.values(ACTIVE_CAMPAIGNS).forEach(a=>(a||[]).forEach(k=>{ const l=execLista(k); if(l.length) l.forEach(x=>set.add(x)); else semExec=true; }));
+  const nomes=[...set].sort((a,b)=>a.localeCompare(b,'pt'));
+  if(curCampExec!=='all' && curCampExec!=='__none' && !set.has(curCampExec)) curCampExec='all';
+  sel.innerHTML=`<option value="all">Todos</option>`+nomes.map(n=>`<option value="${mapEsc(n)}">${mapEsc(n)}</option>`).join('')+(semExec?`<option value="__none">Sem executivo</option>`:'');
+  sel.value=curCampExec;
+  const w=document.getElementById('camp-exec-wrap'); if(w) w.style.display=nomes.length?'inline-flex':'none';   // sem nenhum executivo no Notion, o filtro fica escondido
+}
+function fCampExec(v){ curCampExec=v; renderCampaigns(); }
+function campPassaExec(k){ if(curCampExec==='all') return true; const l=execLista(k); return curCampExec==='__none' ? !l.length : l.indexOf(curCampExec)>=0; }
+function campPassaClasse(k){ return curCampClass==='all' || (curCampClass==='__na' ? !CLS_BY_ID[k.classe||''] || !k.classe : (k.classe||'')===curCampClass); }
+
 function buildOverview(){
   // KPI cards
   const strip=document.getElementById('kpi-strip');
@@ -2203,6 +2428,7 @@ function buildOverview(){
   // Occupancy donut
   buildDonut();
   buildTopTable();
+  buildClassPanel();
 }
 
 function buildAdvertiserRanking(){
@@ -2345,12 +2571,19 @@ function renderStations(){
     any=true;
     const avg=fil.reduce((s,x)=>s+x.pct,0)/fil.length;
     const c=CC[city];
+    // classes de receita: só aparecem na cidade depois que alguma campanha tiver classe (antes disso seria uma faixa cinza em todo cartão)
+    const mixC=classMix(city), temCls=cityHasClasses(city);
+    let faixaCls='';
+    if(temCls){
+      const parts={}; fil.forEach(x=>{ const o=mixC.st[x.cod]||{}; Object.keys(o).forEach(k=>{ parts[k]=(parts[k]||0)+o[k]/fil.length; }); });
+      faixaCls=`<div class="cls-st-strip" title="Ocupação por classe de receita">${clsBar(parts,Math.max(avg,CLS_ORDER.reduce((a,k)=>a+(parts[k]||0),0)),false,mixC.naTipo)}</div>`;
+    }
     const sec=document.createElement('div'); sec.className='city-sec';
     sec.innerHTML=`<div class="city-hdr">
       <div style="width:11px;height:11px;border-radius:50%;background:${c};flex-shrink:0"></div>
       <h2>${city}</h2>
       <span class="cbadge">${fil.length} estações</span>
-      <span class="cavg">Média: <strong>${fp(avg)}</strong></span>
+      <span class="cavg">Média: <strong>${fp(avg)}</strong></span>${faixaCls}
     </div><div class="st-grid"></div>`;
     con.appendChild(sec);
     const grid=sec.querySelector('.st-grid');
@@ -2368,7 +2601,7 @@ function renderStations(){
       const card=document.createElement('div'); card.className='st-card';
       card.innerHTML=`<div class="st-cod">${s.cod}${facesBadge}</div>
         <div class="st-name">${s.name}</div>
-        <div class="st-bar"><div class="st-bar-fill c${o}b" style="width:${s.pct*100}%"></div></div>
+        <div class="st-bar"><div class="st-bar-fill c${o}b" style="width:${s.pct*100}%"></div></div>${temCls?clsBar(mixC.st[s.cod]||{},s.pct,true):''}
         <div class="st-pct c${o}t">${fp(s.pct)}</div>
         <div class="st-circuit">${s.circuit}</div>
         <button class="${campsCls}" onclick="showStationCampaigns('${city}','${s.cod}')">${campsLabel}</button>`;
@@ -2401,7 +2634,13 @@ function showStationCampaigns(city, cod){
     body.innerHTML = '<div class="camp-loc-empty">Nenhuma campanha ativa nesta estação.</div>';
   } else {
     const sorted = [...list].sort((a,b) => parseDateBR(a.fim) - parseDateBR(b.fim));
-    body.innerHTML =
+    let mixHtml='';
+    if(st){
+      const mp=classMix(city).st[cod]||{};
+      const chips=CLS_ORDER.filter(k=>(mp[k]||0)>0.00005).map(k=>{const ci=clsInfo(k);return `<span title="${mapEsc(ci.nome)}"><i class="cls-dot c${ci.cls}"></i>${ci.curto} ${clsPP(mp[k])} pp</span>`;}).join('');
+      mixHtml=`<div style="font-size:11px;font-weight:700;margin-bottom:6px">Ocupação por classe de receita</div>${clsBar(mp,st.pct,false)}<div class="cls-mix-row">${chips}</div>`;
+    }
+    body.innerHTML = mixHtml +
       `<div style="font-size:11px;color:var(--muted);margin-bottom:10px">${sorted.length} campanha(s) ativa(s) · ordenadas por término</div>` +
       sorted.map(c => {
         const client = extractClient(c.nome);
@@ -2410,7 +2649,7 @@ function showStationCampaigns(city, cod){
         const dl = daysLeft(c.fim);
         const dlColor = dl <= 3 ? '#ef4444' : dl <= 7 ? '#f59e0b' : '#22c55e';
         return `<div class="camp-loc-item">
-          <div><span class="camp-loc-code">${label}</span></div>
+          <div><span class="camp-loc-code">${label}</span><div style="margin-top:4px">${clsBadge(c.classe)}${c.tipo?` <span class="cls-sub">tipo no card: ${mapEsc(c.tipo)}</span>`:''}</div>${execLista(c).length?`<div class="cls-sub">Executivo: ${execLista(c).map(mapEsc).join(', ')}</div>`:''}${clsCreditLine(c)}</div>
           <div class="camp-loc-dates">${c.inicio} → ${c.fim}<br><span style="color:${dlColor};font-weight:600">${dl} dias restantes</span></div>
         </div>`;
       }).join('');
@@ -2609,7 +2848,7 @@ function drawCityChart(city, idx){
 // ══ PAGE: CAMPAIGNS ══
 let curCampCity='all';
 let curSort='fim';       // fim | inicio | termino | nome | tipo | duracao | faces
-let sortDir={fim:1, inicio:1, termino:1, nome:1, tipo:1, duracao:1, faces:1};
+let sortDir={fim:1, inicio:1, termino:1, nome:1, tipo:1, exec:1, duracao:1, faces:1};
 
 function setSort(key, btn){
   if(curSort===key){
@@ -2620,7 +2859,7 @@ function setSort(key, btn){
   // Update button states + arrows
   document.querySelectorAll('.sort-btn').forEach(b=>b.classList.remove('active'));
   btn.classList.add('active');
-  const arrows = {fim:['↑','↓'], inicio:['↑','↓'], termino:['↑','↓'], nome:['A–Z','Z–A'], tipo:['↑','↓'], duracao:['↑','↓'], faces:['↑','↓']};
+  const arrows = {fim:['↑','↓'], inicio:['↑','↓'], termino:['↑','↓'], nome:['A–Z','Z–A'], tipo:['↑','↓'], exec:['A–Z','Z–A'], duracao:['↑','↓'], faces:['↑','↓']};
   const a = arrows[key];
   btn.querySelector('.arr').textContent = sortDir[key]===1 ? a[0] : a[1];
   renderCampaigns();
@@ -2646,8 +2885,14 @@ function sortCamps(camps, city){
     }
     if(curSort==='tipo'){
       const order={'Venda':1,'Bonificação':2,'Permuta':3,'Patrocínio':4};
-      const va=order[a.tipo]||9, vb=order[b.tipo]||9;
+      const ci=k=>{ const i=CLS_ORDER.indexOf(CLS_BY_ID[k.classe||'']?(k.classe||''):''); return i<0?7:i; };   // classes 1–7 e, por último, "A classificar"
+      const va=ci(a)*10+(order[a.tipo]||9), vb=ci(b)*10+(order[b.tipo]||9);
       return dir*(va-vb);
+    }
+    if(curSort==='exec'){
+      const ea=(a.executivo||'').toLowerCase(), eb=(b.executivo||'').toLowerCase();
+      if(!ea!==!eb) return ea?-1:1;                      // sem executivo vai para o fim, em qualquer direção
+      return dir*ea.localeCompare(eb,'pt');
     }
     if(curSort==='faces'){
       const fa=city?getCampaignFaces(city,a):(a.faces||0);
@@ -2680,14 +2925,15 @@ function calcDynamicOcc(city){
   return baseOcc; // occ already reflects active camps from Excel
 }
 
-function buildCampaigns(){ renderCampaigns(); }
+function buildCampaigns(){ buildClassFilter(); buildExecFilter(); renderCampaigns(); }
 
 function renderCampaigns(){
   const con=document.getElementById('camp-content'); con.innerHTML='';
   let any=false;
   window._campRowData = []; // usado pelo botão "Locais" para achar a campanha certa sem problemas de encoding
-  Object.entries(ACTIVE_CAMPAIGNS).forEach(([city,camps])=>{
+  Object.entries(ACTIVE_CAMPAIGNS).forEach(([city,camps0])=>{
     if(curCampCity!=='all'&&curCampCity!==city) return;
+    const camps=camps0.filter(campPassaClasse).filter(campPassaExec);
     if(!camps.length) return;
     any=true;
     const c=CC[city];
@@ -2702,8 +2948,9 @@ function renderCampaigns(){
     <div class="camp-table-wrap">
       <table class="camp-table">
         <thead><tr>
-          <th style="width:32%">Campanha</th>
-          <th>Tipo</th>
+          <th style="width:28%">Campanha</th>
+          <th>Executivo</th>
+          <th>Classe</th>
           <th>Faces</th>
           <th>Início</th>
           <th>Término</th>
@@ -2744,7 +2991,8 @@ function renderCampaigns(){
       tr.innerHTML=`<td>
           <div style="font-size:12px;font-weight:500;color:#fff;line-height:1.4">${fullName}</div>
         </td>
-        <td><span style="display:inline-block;padding:3px 10px;border-radius:20px;font-size:10px;font-weight:700;background:${ts.bg};color:${ts.color}">${camp.tipo||'—'}</span></td>
+        <td style="font-size:11px">${execHtml(camp)}</td>
+        <td>${clsBadge(camp.classe)}${camp.tipo?`<div class="cls-sub">tipo no card: ${mapEsc(camp.tipo)}</div>`:''}${clsCreditLine(camp)}</td>
         <td style="font-size:13px;font-weight:700;color:#fff;text-align:center">${facesDisplay}</td>
         <td><span style="font-size:11px;font-weight:500;color:#ffffff">${camp.inicio}</span></td>
         <td><span style="font-size:11px;font-weight:500;color:#ffffff">${camp.fim}</span></td>
@@ -2766,9 +3014,10 @@ function showCampaignLocations(idx){
   const client = extractClient(camp.nome);
   const cname  = cleanName(camp.nome) || camp.nome;
   document.getElementById('camp-loc-title').textContent = client ? `${client} — ${cname}` : cname;
-  document.getElementById('camp-loc-sub').textContent = `${city} · ${camp.inicio} → ${camp.fim}`;
+  document.getElementById('camp-loc-sub').textContent = `${city} · ${camp.inicio} → ${camp.fim} · ${camp.classe ? clsInfo(camp.classe).nome : 'A classificar'}` + (execLista(camp).length ? ` · Executivo: ${execLista(camp).join(', ')}` : '');
 
   const body = document.getElementById('camp-loc-body');
+  const credHtml = clsCreditLine(camp);
   const codes = Array.isArray(camp.estacoes)
     ? camp.estacoes.filter(cod => !EXCLUDED_STATIONS.has(cod))
     : null;
@@ -2782,7 +3031,7 @@ function showCampaignLocations(idx){
     (DATA[city]?.stations || []).forEach(s => { stationsByCode[s.cod] = s; });
 
     const sortedCodes = [...codes].sort();
-    body.innerHTML = `<div style="font-size:11px;color:var(--muted);margin-bottom:10px">${codes.length} estação(ões)</div>` +
+    body.innerHTML = (credHtml?`<div style="margin-bottom:10px">${credHtml}</div>`:'') + `<div style="font-size:11px;color:var(--muted);margin-bottom:10px">${codes.length} estação(ões)</div>` +
       sortedCodes.map(cod=>{
         const st = stationsByCode[cod];
         const name = st ? st.name : '';
@@ -3139,10 +3388,18 @@ const FC_LEVEL_TXT = { over:'Acima da capacidade', high:'Atenção', ok:'Saudáv
 
 // Campanhas (no ar + agendadas) de uma praça, já "limpas" (datas, duplicatas, o que é exato x estimado)
 function fcItems(city, today){
-  const confirmed = (ACTIVE_CAMPAIGNS[city] || []).map(c => ({
-    nome:c.nome, ini:fcParse(c.inicio), fim:fcParse(c.fim), kind:'confirmed',
-    ins:(c.ins > 0 ? c.ins : FC_DEFAULT_INS), estacoes:c.estacoes, exc:c.exc || {}, tipo:c.tipo
-  })).filter(x => x.ini && x.fim);
+  const confirmed = [];
+  (ACTIVE_CAMPAIGNS[city] || []).forEach(c => {
+    const base = {
+      nome:c.nome, ini:fcParse(c.inicio), fim:fcParse(c.fim), kind:'confirmed',
+      ins:(c.ins > 0 ? c.ins : FC_DEFAULT_INS), estacoes:c.estacoes, exc:c.exc || {}, tipo:c.tipo
+    };
+    // 'seg': a inserção muda ao longo da campanha (ex.: marcas que dividem 1/2 slot só até uma delas terminar) — um item por trecho
+    if(Array.isArray(c.seg) && c.seg.length){
+      c.seg.forEach(sg => confirmed.push(Object.assign({}, base, { ini:fcParse(sg.inicio), fim:fcParse(sg.fim), ins:(sg.ins > 0 ? sg.ins : base.ins), exc:sg.exc || {}, seg:true })));
+    } else confirmed.push(base);
+  });
+  confirmed.splice(0, confirmed.length, ...confirmed.filter(x => x.ini && x.fim));
 
   const byName = {};
   confirmed.forEach(x => { (byName[fcNorm(x.nome)] = byName[fcNorm(x.nome)] || []).push(x); });
@@ -3227,11 +3484,17 @@ function fcCompute(city, weeksN){
       if(!dk) return;
       const f = dk / nd;
       for(let s = 0; s < nSt; s++) if(it.w[s]) stLoad[s] += it.w[s] * it.ins * f;
-      its.push({
+      const novo = {
         nome:it.nome, kind:it.kind, exato:!!it.estacoes, ini:it.ini, fim:it.fim, nEff:it.nEff, ins:it.ins,
         pp: it.nEff * it.ins * f / (nSt * cap),
         enters: it.ini >= first && it.ini <= we, ends: it.fim >= first && it.fim <= we
-      });
+      };
+      const ja = it.seg ? its.find(x => x.seg && x.nome === it.nome && x.kind === it.kind) : null;
+      if(ja){                                           // outro trecho da mesma campanha: soma na mesma linha
+        ja.pp += novo.pp; ja.ini = new Date(Math.min(ja.ini, novo.ini)); ja.fim = new Date(Math.max(ja.fim, novo.fim));
+        ja.enters = ja.enters || novo.enters; ja.ends = ja.ends || novo.ends;
+        ja.ins = (ja.ins === novo.ins) ? ja.ins : Math.round((ja.ins + novo.ins) / 2);
+      } else { if(it.seg) novo.seg = true; its.push(novo); }
     });
     its.sort((a, b) => b.pp - a.pp);
 
@@ -3527,7 +3790,7 @@ function globalSearch(q){
   const campMatches = [];
   Object.entries(ACTIVE_CAMPAIGNS).forEach(([city, camps])=>{
     camps.forEach(c=>{
-      const searchable = c.nome.toLowerCase() + ' ' + (c.tipo||'').toLowerCase();
+      const searchable = c.nome.toLowerCase() + ' ' + (c.tipo||'').toLowerCase() + ' ' + (c.classe ? clsInfo(c.classe).nome.toLowerCase() : '') + ' ' + (c.executivo||'').toLowerCase();
       if(searchable.includes(q)){
         campMatches.push({city, c});
       }
@@ -3543,7 +3806,7 @@ function globalSearch(q){
       const color  = CC[city];
       html += `<div class="sr-item" onclick="showPage('campaigns', document.querySelector('[data-page=campaigns]')); document.getElementById('global-search').value=''; document.getElementById('search-results').style.display='none'">
         <div class="sr-dot" style="background:${color}"></div>
-        <div><div class="sr-name">${label}</div><div class="sr-sub">${city} · ${c.tipo}</div></div>
+        <div><div class="sr-name">${label}</div><div class="sr-sub">${city} · ${c.classe ? clsInfo(c.classe).curto : (c.tipo||'—')}${c.executivo?' · '+mapEsc(c.executivo):''}</div></div>
         <span class="sr-badge" style="color:${dl<=7?'#f59e0b':'#22c55e'}">${dl}d</span>
       </div>`;
     });
@@ -3972,22 +4235,29 @@ function getSelectedFormat(){
   return el ? el.value : 'csv';
 }
 
+function clsExportCols(parts){
+  const o={}; CLS_ORDER.forEach(k=>{ o['ocupacao_'+(k||'a_classificar')]=((parts[k]||0)*100).toFixed(1)+'%'; }); return o;
+}
+function clsExportCamp(c){
+  return { classe: c.classe ? clsInfo(c.classe).nome : 'A classificar', uso: c.uso||'', credito: c.credito||'',
+    saldo_anterior: c.saldoAnterior!=null?c.saldoAnterior:'', valor_pi: c.valorPi!=null?c.valorPi:'', saldo_remanescente: c.saldoRemanescente!=null?c.saldoRemanescente:'' };
+}
 async function buildExportData(cities, content){
   const out = {};
   if(content.includes('occupancy')){
-    out.occupancy = cities.map(c => ({
+    out.occupancy = cities.map(c => Object.assign({
       cidade: c, ocupacao: `${(DATA[c].occ*100).toFixed(1)}%`,
       campanhas_ativas: (ACTIVE_CAMPAIGNS[c]||[]).length, estacoes: DATA[c].stations.length
-    }));
+    }, clsExportCols(classMix(c).avg)));
   }
   if(content.includes('campaigns')){
     out.campaigns = [];
     cities.forEach(city=>{
       (ACTIVE_CAMPAIGNS[city]||[]).forEach(c=>{
-        out.campaigns.push({
+        out.campaigns.push(Object.assign({
           cidade: city, cliente: extractClient(c.nome), campanha: cleanName(c.nome)||c.nome,
-          tipo: c.tipo||'', inicio: c.inicio, fim: c.fim, faces: getCampaignFaces(city, c)
-        });
+          executivo: c.executivo||'', tipo: c.tipo||'', inicio: c.inicio, fim: c.fim, faces: getCampaignFaces(city, c)
+        }, clsExportCamp(c)));
       });
     });
   }
@@ -3998,7 +4268,7 @@ async function buildExportData(cities, content){
     const matched = [];
     cities.forEach(city=>{
       DATA[city].stations.forEach(s=>{
-        const row = { cidade: city, codigo: s.cod, nome: s.name, faces: s.faces||1, ocupacao: `${(s.pct*100).toFixed(1)}%` };
+        const row = Object.assign({ cidade: city, codigo: s.cod, nome: s.name, faces: s.faces||1, ocupacao: `${(s.pct*100).toFixed(1)}%` }, clsExportCols(classMix(city).st[s.cod]||{}));
         if(includeCircuit) row.circuito = s.circuit;
         if(includeGeo){
           row.latitude  = s.lat != null ? s.lat : '';
@@ -4531,6 +4801,7 @@ function exportCampaignsByStation(){
         cliente: extractClient(c.nome),
         campanha: cleanName(c.nome) || c.nome,
         tipo: c.tipo || '',
+        classe: c.classe ? clsInfo(c.classe).nome : 'A classificar',
         inicio: c.inicio,
         fim: c.fim,
         faces: getCampaignFaces(city, c)
